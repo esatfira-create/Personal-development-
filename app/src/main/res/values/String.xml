@@ -15,6 +15,7 @@
     <string name="no_keywords_yet">No keywords added yet.</string>
     <string name="btn_request_master_key">Disable / Master Key Lock</string>
     <string name="btn_contact_telegram">Get Key on Telegram</string>
+<string name="accessibility_description">Allows lckblocker to detect blocked keywords and protect settings across apps and browsers.</string>
 
     <!-- Lock Screen -->
     <string name="pin_prompt_title">Access Locked</string>
