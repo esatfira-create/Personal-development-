@@ -1,14 +1,30 @@
 <resources>
     <string name="app_name">lckblocker</string>
+    <string name="plan_free_trial">የነጻ ጊዜ ንቁ ነው</string>
+    <string name="plan_pro_unlocked">ሙሉ ፍቃድ ተከፍቷል</string>
+    <string name="plan_expired">የነጻ ጊዜ አልቋል — Key ያስፈልጋል</string>
     <string name="protection_status">የጥበቃ ሁኔታ</string>
     <string name="status_active">በርቷል (ንቁ)</string>
     <string name="status_paused">ቆሟል</string>
     <string name="permission_title">የAccessibility ፈቃድ</string>
-    <string name="permission_desc">በአፖች እና browser ላይ የተከለከሉ ቃላትን ለመቆጣጠር ይህ ፈቃድ ያስፈልጋል።</string>
+    <string name="permission_desc">በTikTok፣ በሌሎች አፖች እና በbrowsers ውስጥ የተከለከሉ ቃላትን ለመቆጣጠር ያስፈልጋል።</string>
     <string name="btn_enable_accessibility">ፈቃድ ስጥ</string>
     <string name="blocked_keywords_title">የተከለከሉ ቃላት</string>
     <string name="hint_keyword">የሚከለከል ቃል ያስገቡ...</string>
     <string name="btn_add">ጨምር</string>
     <string name="no_keywords_yet">እስካሁን ምንም ቃል አልተጨመረም።</string>
-    <string name="btn_master_key">የMaster Key ቅንብር</string>
+    <string name="btn_request_master_key">አፑን ለማጥፋት / Master Key</string>
+    <string name="btn_contact_telegram">በቴሌግራም Key ያግኙ</string>
+
+    <!-- Lock Screen -->
+    <string name="pin_prompt_title">መግቢያ ተቆልፏል</string>
+    <string name="pin_prompt_subtitle">Key ለማግኘት በቴሌግራም ያነጋግሩን።</string>
+    <string name="pin_subtitle_expired">የነጻ ጊዜዎ አልቋል። በቴሌግራም ክፍያ ፈጽመው የተሰጠዎትን Key ያስገቡ።</string>
+    <string name="pin_subtitle_master">መከልከሉን ለማጥፋት ወይም ለመቀየር Master Key ያስገቡ።</string>
+    <string name="pin_hint">Key ያስገቡ</string>
+    <string name="btn_unlock_pin">ክፈት</string>
+    <string name="btn_go_home">ወደ Home ተመለስ</string>
+    <string name="msg_wrong_key">የተሳሳተ Key ነው። እባክዎን ቴሌግራም ላይ ያነጋግሩ።</string>
+    <string name="msg_key_accepted">Key ተቀባይነት አግኝቷል!</string>
 </resources>
+
