@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">lckblocker</string>
+    <string name="accessibility_description">lckblocker የራስ-ቁጥጥር መከላከያ እና የጸሎት ድምጽ ማንቂያ አገልግሎት ይሰጣል።</string>
+    <string name="status_title">የጥበቃ ሁኔታ</string>
+    <string name="btn_enable_accessibility">1. Accessibility አብራ</string>
+    <string name="btn_enable_device_admin">2. Uninstall Protection (Device Admin) አብራ</string>
+    <string name="btn_battery_settings">3. Battery Optimization አስተካክል</string>
+    <string name="btn_test_prayer">የጸሎት ድምጽ ሞክር</string>
+    <string name="pin_prompt_title">Master PIN አስገባ</string>
+    <string name="pin_prompt_subtitle">ይህንን ገጽ ለማለፍ ወይም ቅንብር ለመቀየር PIN ያስገቡ</string>
+    <string name="pin_hint">4-6 አሃዝ PIN</string>
+    <string name="btn_unlock_pin">አረጋግጥ</string>
+    <string name="btn_go_home">ወደ Home ተመለስ</string>
+</resources>
