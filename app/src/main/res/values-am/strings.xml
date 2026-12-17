@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">lckblocker</string>
+    <string name="protection_status">የጥበቃ ሁኔታ</string>
+    <string name="status_active">በርቷል (ንቁ)</string>
+    <string name="status_paused">ቆሟል</string>
+    <string name="permission_title">የAccessibility ፈቃድ</string>
+    <string name="permission_desc">በአፖች እና browser ላይ የተከለከሉ ቃላትን ለመቆጣጠር ይህ ፈቃድ ያስፈልጋል።</string>
+    <string name="btn_enable_accessibility">ፈቃድ ስጥ</string>
+    <string name="blocked_keywords_title">የተከለከሉ ቃላት</string>
+    <string name="hint_keyword">የሚከለከል ቃል ያስገቡ...</string>
+    <string name="btn_add">ጨምር</string>
+    <string name="no_keywords_yet">እስካሁን ምንም ቃል አልተጨመረም።</string>
+    <string name="btn_master_key">የMaster Key ቅንብር</string>
+</resources>
