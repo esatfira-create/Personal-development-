@@ -15,6 +15,7 @@
     <string name="no_keywords_yet">እስካሁን ምንም ቃል አልተጨመረም።</string>
     <string name="btn_request_master_key">አፑን ለማጥፋት / Master Key</string>
     <string name="btn_contact_telegram">በቴሌግራም Key ያግኙ</string>
+<string name="accessibility_description">በአፖች፣ በTikTok እና በbrowsers ውስጥ የተከለከሉ ቃላትን ለመለየት እና ሴቲንግን ለመጠበቅ ይረዳል።</string>
 
     <!-- Lock Screen -->
     <string name="pin_prompt_title">መግቢያ ተቆልፏል</string>
