@@ -1,113 +1,129 @@
-package com.example.lckblocker
+package com.example.lckblocker // የራስህን package name አስተካክል
 
-import android.Manifest
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import com.google.android.material.switchmaterial.SwitchMaterial
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var prayerAlertManager: PrayerAlertManager
-    private lateinit var devicePolicyManager: DevicePolicyManager
-    private lateinit var adminComponent: ComponentName
+    private lateinit var lockManager: LockManager
+    private lateinit var tvPlanBadge: TextView
+    private lateinit var tvStatusValue: TextView
+    private lateinit var tvKeywordsList: TextView
+    private lateinit var switchProtection: SwitchMaterial
 
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val masterLockLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                refreshUi()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        prayerAlertManager = PrayerAlertManager(this)
-        devicePolicyManager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        adminComponent = ComponentName(this, LckDeviceAdminReceiver::class.java)
+        lockManager = LockManager(this)
 
-        recordStartTimeIfNeeded()
-        requestNotificationPermissionIfNeeded()
+        tvPlanBadge = findViewById(R.id.tvPlanBadge)
+        tvStatusValue = findViewById(R.id.tvStatusValue)
+        tvKeywordsList = findViewById(R.id.tvKeywordsList)
+        switchProtection = findViewById(R.id.switchProtection)
 
-        val btnEnableAccessibility = findViewById<Button>(R.id.btnEnableAccessibility)
-        val btnEnableDeviceAdmin = findViewById<Button>(R.id.btnEnableDeviceAdmin)
-        val btnBatterySettings = findViewById<Button>(R.id.btnBatterySettings)
-        val btnTestPrayer = findViewById<Button>(R.id.btnTestPrayer)
+        val btnLanguage = findViewById<Button>(R.id.btnLanguage)
+        val btnGrantPermission = findViewById<Button>(R.id.btnGrantPermission)
+        val etKeyword = findViewById<EditText>(R.id.etKeyword)
+        val btnAddKeyword = findViewById<Button>(R.id.btnAddKeyword)
+        val btnRequestMasterKey = findViewById<Button>(R.id.btnRequestMasterKey)
+        val btnContactTelegram = findViewById<Button>(R.id.btnContactTelegram)
 
-        btnEnableAccessibility.setOnClickListener {
+        btnLanguage.setOnClickListener {
+            val currentTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            val nextTag = if (currentTags.startsWith("am")) "en" else "am"
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(nextTag))
+        }
+
+        btnGrantPermission.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
-        btnEnableDeviceAdmin.setOnClickListener {
-            if (devicePolicyManager.isAdminActive(adminComponent)) {
-                Toast.makeText(this, "Device Admin አስቀድሞ በርቷል", Toast.LENGTH_SHORT).show()
+        btnAddKeyword.setOnClickListener {
+            val word = etKeyword.text.toString()
+            if (word.isNotBlank()) {
+                lockManager.addKeyword(word)
+                etKeyword.text.clear()
+                renderKeywords()
+            }
+        }
+
+        switchProtection.setOnCheckedChangeListener { _, isChecked ->
+            if (!isChecked && lockManager.isProtectionEnabled()) {
+                switchProtection.isChecked = true
+                openLockScreen("MASTER")
             } else {
-                val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                    putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
-                    putExtra(
-                        DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                        "lckblocker በቀላሉ እንዳይጠፋ እና ራስ-ቁጥጥር እንዲቀጥል Device Admin ይፈልጋል።"
-                    )
-                }
-                startActivity(intent)
+                lockManager.setProtectionEnabled(isChecked)
+                refreshUi()
             }
         }
 
-        btnBatterySettings.setOnClickListener {
-            try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            } catch (_: Exception) {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            }
+        btnRequestMasterKey.setOnClickListener {
+            openLockScreen("MASTER")
         }
 
-        btnTestPrayer.setOnClickListener {
-            prayerAlertManager.playNextPrayer()
+        btnContactTelegram.setOnClickListener {
+            val tgIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://t.me/${LockManager.TELEGRAM_USERNAME}")
+            )
+            startActivity(tgIntent)
         }
 
-        updateStatusSummary()
+        refreshUi()
     }
 
     override fun onResume() {
         super.onResume()
-        updateStatusSummary()
-    }
-
-    private fun recordStartTimeIfNeeded() {
-        val prefs = getSharedPreferences("lckblocker_prefs", Context.MODE_PRIVATE)
-        if (!prefs.contains("start_time_ms")) {
-            prefs.edit().putLong("start_time_ms", System.currentTimeMillis()).apply()
+        if (lockManager.isFreePlanExpired()) {
+            openLockScreen("EXPIRED")
+        } else {
+            refreshUi()
         }
     }
 
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    private fun openLockScreen(mode: String) {
+        val intent = Intent(this, PinLockActivity::class.java).apply {
+            putExtra("LOCK_MODE", mode)
         }
+        masterLockLauncher.launch(intent)
     }
 
-    private fun isAccessibilityEnabled(): Boolean {
-        val enabledServices = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ).orEmpty()
-        return enabledServices.contains(packageName, ignoreCase = true)
+    private fun refreshUi() {
+        val enabled = lockManager.isProtectionEnabled()
+        switchProtection.isChecked = enabled
+        tvStatusValue.text = if (enabled) getString(R.string.status_active) else getString(R.string.status_paused)
+        tvPlanBadge.text = if (lockManager.isFreePlanExpired()) {
+            getString(R.string.plan_expired)
+        } else {
+            getString(R.string.plan_free_trial)
+        }
+        renderKeywords()
     }
 
-    private fun updateStatusSummary() {
-        val tvStatus = findViewById<TextView>(R.id.tvStatusSummary)
-        val accStatus = if (isAccessibilityEnabled()) "በርቷል ✅" else "ጠፍቷል ❌"
-        val adminStatus = if (devicePolicyManager.isAdminActive(adminComponent)) "በርቷል ✅" else "ጠፍቷል ❌"
-        tvStatus.text = "Accessibility: $accStatus\nDevice Admin (Uninstall Lock): $adminStatus"
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        prayerAlertManager.stopPrayer()
+    private fun renderKeywords() {
+        val words = lockManager.getKeywords()
+        tvKeywordsList.text = if (words.isEmpty()) {
+            getString(R.string.no_keywords_yet)
+        } else {
+            words.joinToString(separator = "  •  ")
+        }
     }
 }
