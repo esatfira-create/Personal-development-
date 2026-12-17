@@ -1,50 +1,62 @@
-package com.example.lckblocker
+package com.example.lckblocker // የራስህን package name አስተካክል
 
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class PinLockActivity : AppCompatActivity() {
 
-    companion object {
-        // የአንተ Master PIN (በቀላሉ ለመሞከር '4829' ተደርጓል፤ ለደንበኞች ስታዘጋጅ ቀይረው)
-        const val MASTER_PIN = "4829"
-    }
+    private lateinit var lockManager: LockManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pin_lock)
 
+        lockManager = LockManager(this)
+        val mode = intent.getStringExtra("LOCK_MODE") ?: "EXPIRED"
+
+        val tvSubtitle = findViewById<TextView>(R.id.tvLockSubtitle)
         val etPinInput = findViewById<EditText>(R.id.etPinInput)
         val btnUnlockPin = findViewById<Button>(R.id.btnUnlockPin)
         val btnGoHome = findViewById<Button>(R.id.btnGoHome)
 
+        tvSubtitle.text = if (mode == "MASTER") {
+            getString(R.string.pin_subtitle_master)
+        } else {
+            getString(R.string.pin_subtitle_expired)
+        }
+
         btnUnlockPin.setOnClickListener {
-            val enteredPin = etPinInput.text?.toString()?.trim().orEmpty()
-            if (enteredPin == MASTER_PIN) {
-                Toast.makeText(this, "PIN ተረጋግጧል", Toast.LENGTH_SHORT).show()
+            val entered = etPinInput.text.toString()
+            val unlocked = if (mode == "MASTER") {
+                lockManager.verifyMasterKey(entered)
+            } else {
+                lockManager.verifyAndUnlockPlan(entered)
+            }
+
+            if (unlocked) {
+                Toast.makeText(this, getString(R.string.msg_key_accepted), Toast.LENGTH_SHORT).show()
+                if (mode == "MASTER") {
+                    lockManager.setProtectionEnabled(false)
+                }
+                setResult(RESULT_OK)
                 finish()
             } else {
-                Toast.makeText(this, "የተሳሳተ PIN ነው!", Toast.LENGTH_SHORT).show()
-                etPinInput.text?.clear()
-                goHome()
+                Toast.makeText(this, getString(R.string.msg_wrong_key), Toast.LENGTH_SHORT).show()
             }
         }
 
         btnGoHome.setOnClickListener {
-            goHome()
+            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            startActivity(homeIntent)
+            finish()
         }
-    }
-
-    private fun goHome() {
-        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_HOME)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        startActivity(homeIntent)
-        finish()
     }
 }
