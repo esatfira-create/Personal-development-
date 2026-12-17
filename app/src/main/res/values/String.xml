@@ -1,14 +1,30 @@
 <resources>
     <string name="app_name">lckblocker</string>
+    <string name="plan_free_trial">Free Plan Active</string>
+    <string name="plan_pro_unlocked">Full Access Unlocked</string>
+    <string name="plan_expired">Free Plan Ended — Key Required</string>
     <string name="protection_status">Protection Status</string>
     <string name="status_active">Active</string>
     <string name="status_paused">Paused</string>
     <string name="permission_title">Accessibility Permission</string>
-    <string name="permission_desc">Required to monitor and block keywords across apps and browsers.</string>
+    <string name="permission_desc">Required to detect blocked keywords across apps, TikTok, and browsers.</string>
     <string name="btn_enable_accessibility">Enable Permission</string>
     <string name="blocked_keywords_title">Blocked Keywords</string>
-    <string name="hint_keyword">Enter word to block...</string>
+    <string name="hint_keyword">Enter keyword to block...</string>
     <string name="btn_add">Add</string>
     <string name="no_keywords_yet">No keywords added yet.</string>
-    <string name="btn_master_key">Master Key Settings</string>
+    <string name="btn_request_master_key">Disable / Master Key Lock</string>
+    <string name="btn_contact_telegram">Get Key on Telegram</string>
+
+    <!-- Lock Screen -->
+    <string name="pin_prompt_title">Access Locked</string>
+    <string name="pin_prompt_subtitle">Contact Telegram to get your key from the admin.</string>
+    <string name="pin_subtitle_expired">Your free plan ended. Pay via Telegram and enter your unlock key.</string>
+    <string name="pin_subtitle_master">Enter Master Key to turn off protection or make changes.</string>
+    <string name="pin_hint">Enter Key</string>
+    <string name="btn_unlock_pin">Unlock</string>
+    <string name="btn_go_home">Back to Home</string>
+    <string name="msg_wrong_key">Invalid key. Please contact Telegram.</string>
+    <string name="msg_key_accepted">Key accepted!</string>
 </resources>
+
