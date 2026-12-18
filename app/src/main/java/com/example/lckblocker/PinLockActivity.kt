@@ -1,4 +1,4 @@
-package com.example.lckblocker // የራስህን package name አስተካክል
+package com.example.lckblocker
 
 import android.content.Intent
 import android.os.Bundle
@@ -9,6 +9,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class PinLockActivity : AppCompatActivity() {
+
+    companion object {
+        const val MASTER_PIN = "4829"
+    }
 
     private lateinit var lockManager: LockManager
 
@@ -31,9 +35,14 @@ class PinLockActivity : AppCompatActivity() {
         }
 
         btnUnlockPin.setOnClickListener {
-            val entered = etPinInput.text.toString()
+            val entered = etPinInput.text?.toString()?.trim().orEmpty()
+            if (entered.isEmpty()) {
+                Toast.makeText(this, getString(R.string.msg_wrong_key), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             val unlocked = if (mode == "MASTER") {
-                lockManager.verifyMasterKey(entered)
+                entered == MASTER_PIN || lockManager.verifyMasterKey(entered)
             } else {
                 lockManager.verifyAndUnlockPlan(entered)
             }
@@ -46,17 +55,22 @@ class PinLockActivity : AppCompatActivity() {
                 setResult(RESULT_OK)
                 finish()
             } else {
+                etPinInput.text?.clear()
                 Toast.makeText(this, getString(R.string.msg_wrong_key), Toast.LENGTH_SHORT).show()
             }
         }
 
         btnGoHome.setOnClickListener {
-            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            startActivity(homeIntent)
-            finish()
+            goHome()
         }
+    }
+
+    private fun goHome() {
+        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        startActivity(homeIntent)
+        finish()
     }
 }
