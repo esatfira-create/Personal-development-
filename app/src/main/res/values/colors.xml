@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#315C4B</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="secondary">#52634F</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="tertiary">#806044</color>
+    <color name="surface">#F7F8F3</color>
+    <color name="surface_container">#ECEFE8</color>
+    <color name="outline">#73796F</color>
+    <color name="launcher_background">#315C4B</color>
+    <color name="launcher_foreground">#F7F8F3</color>
+</resources>
