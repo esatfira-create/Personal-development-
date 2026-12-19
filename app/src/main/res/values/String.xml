@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Self Control</string>
     <string name="contact_handle">Contact: @InfulacerET</string>
+    <string name="accessibility_description">Monitors blocked keywords and protects Self Control settings from unauthorized changes.</string>
 
     <string name="status_active">Status: Active</string>
     <string name="status_disabled">Status: Disabled</string>
