@@ -102,8 +102,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openAccessibilitySettings() {
         val serviceComponent = ComponentName(this, SelfControlAccessibilityService::class.java)
-        val serviceDetailsIntent = Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS).apply {
-            putExtra(Settings.EXTRA_ACCESSIBILITY_SERVICE_COMPONENT_NAME, serviceComponent)
+        val serviceDetailsIntent = Intent(ACCESSIBILITY_DETAILS_SETTINGS_ACTION).apply {
+            putExtra(ACCESSIBILITY_SERVICE_COMPONENT_EXTRA, serviceComponent)
         }
         try {
             if (serviceDetailsIntent.resolveActivity(packageManager) != null) {
@@ -212,6 +212,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val ACCESSIBILITY_DETAILS_SETTINGS_ACTION =
+            "android.settings.ACCESSIBILITY_DETAILS_SETTINGS"
+        private const val ACCESSIBILITY_SERVICE_COMPONENT_EXTRA =
+            "android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME"
         private const val MAX_KEYWORD_LENGTH = 48
     }
 }
