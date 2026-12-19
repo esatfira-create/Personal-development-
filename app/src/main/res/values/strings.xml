@@ -6,7 +6,7 @@
     <string name="status_trial">Trial Days Left: %1$d</string>
     <string name="status_locked">Locked — unlock required</string>
     <string name="trial_info_active">Your offline subscription key is active on this device.</string>
-    <string name="trial_info_expired">Your 7-day free plan has ended. Your plan is now locked. Enter an offline subscription key below to unlock it.</string>
+    <string name="trial_info_expired">Your 6-day free trial has ended. Enter an offline subscription key to unlock Self Control.</string>
     <string name="permissions_title">Protection permissions</string>
     <string name="admin_status_on">Device administrator is active.</string>
     <string name="admin_status_off">Device administrator is off. Android requires confirmation to enable it.</string>
@@ -39,21 +39,26 @@
     <string name="msg_keyword_too_long">Keyword must be 48 characters or fewer.</string>
     <string name="btn_open_unlock">Enter subscription key or master PIN</string>
     <string name="btn_enter_subscription">Enter subscription key</string>
-    <string name="contact_title">Offline support</string>
+    <string name="contact_title">Need your keys?</string>
+    <string name="contact_message">Contact us on Telegram to get your Master Key and Turn-Off Key.</string>
     <string name="contact_handle">Telegram: @infulanceET</string>
     <string name="pin_subtitle_master">Enter the master PIN to open protected Settings screens. This allows Settings for five minutes. Support: @infulanceET</string>
-    <string name="pin_subtitle_delete_keyword">Enter the master PIN to confirm removing this blocked keyword.</string>
+    <string name="pin_subtitle_delete_keyword">Enter the Turn-Off Key to confirm removing this blocked keyword.</string>
     <string name="pin_subtitle_disable_accessibility">Enter the master PIN to allow turning off Self Control Accessibility.</string>
     <string name="msg_accessibility_disable_authorized">Master PIN accepted. Accessibility can be turned off for 45 seconds.</string>
-    <string name="pin_subtitle_manage_permissions">Enter the master PIN to show permission controls.</string>
-    <string name="msg_permissions_unlocked">Permission controls are unlocked for five minutes.</string>
-    <string name="btn_manage_permissions">Unlock permission controls</string>
-    <string name="btn_turn_off_device_admin">Turn off Device Admin</string>
-    <string name="btn_turn_on_device_admin">Turn on Device Admin</string>
+    <string name="pin_subtitle_manage_permissions">Enter the Master Key to manage protected settings.</string>
+    <string name="msg_permissions_unlocked">Protected settings unlocked.</string>
+    <string name="pin_subtitle_turn_off_device_admin">Enter the Turn-Off Key to disable Device Admin.</string>
+    <string name="pin_subtitle_subscription">Enter an offline subscription key to activate your plan. Support: @infulanceET</string>
+    <string name="btn_turn_off_device_admin">Turn Off Device Admin</string>
+    <string name="btn_turn_on_device_admin">Turn On Device Admin</string>
+    <string name="hint_master_key">Master Key</string>
+    <string name="hint_turn_off_key">Turn-Off Key</string>
+    <string name="hint_subscription_key">Offline subscription key</string>
     <string name="permission_admin_enabled">Device Admin is on.</string>
     <string name="permission_admin_disabled">Device Admin is off.</string>
     <string name="pin_subtitle_expired">Your trial has ended. Enter an offline subscription key to unlock Self Control. Support: @infulanceET</string>
-    <string name="hint_enter_key">Master PIN or subscription key</string>
+    <string name="hint_enter_key">Enter key</string>
     <string name="btn_unlock">Unlock</string>
     <string name="btn_go_home">Go Home</string>
     <string name="msg_key_accepted">Access granted.</string>
@@ -65,7 +70,7 @@
     <string name="trial_reminder_message">ነፃ Plan አልቋል ድጋሜ በዚህ መጥፎ ድርጊት ላለመውደቅ አንዴ ብቻ subscribe አርገው ይጠቀሙ</string>
     <string name="trial_reminder_subscribe">Subscribe</string>
     <plurals name="trial_days_remaining">
-        <item quantity="one">Free plan: %1$d day left on this device.</item>
-        <item quantity="other">Free plan: %1$d days left on this device.</item>
+        <item quantity="one">Free trial: %1$d day remaining.</item>
+        <item quantity="other">Free trial: %1$d days remaining.</item>
     </plurals>
 </resources>

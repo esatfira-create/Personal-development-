@@ -109,15 +109,6 @@
                         android:text="@string/btn_enable_device_admin" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnManagePermissions"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:drawableStart="@drawable/ic_lock"
-                    android:text="@string/btn_manage_permissions"
-                    android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -237,7 +228,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="@string/btn_open_unlock" />
+            android:text="@string/btn_enter_subscription" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -259,6 +250,14 @@
                     android:text="@string/contact_title"
                     android:textSize="16sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/contact_message"
+                    android:textColor="?attr/colorOnPrimaryContainer"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvContactHandle"

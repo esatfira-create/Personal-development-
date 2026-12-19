@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#315C4B</color>
+    <color name="primary">#2F80FF</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="secondary">#52634F</color>
+    <color name="secondary">#68A4FF</color>
     <color name="on_secondary">#FFFFFF</color>
-    <color name="tertiary">#806044</color>
-    <color name="surface">#F7F8F3</color>
-    <color name="surface_container">#ECEFE8</color>
-    <color name="outline">#73796F</color>
-    <color name="launcher_background">#315C4B</color>
+    <color name="tertiary">#86B6FF</color>
+    <color name="surface">#05070B</color>
+    <color name="surface_container">#111722</color>
+    <color name="outline">#516078</color>
+    <color name="on_surface">#FFFFFF</color>
+    <color name="on_surface_variant">#D2D9E5</color>
+    <color name="primary_container">#153A70</color>
+    <color name="on_primary_container">#FFFFFF</color>
+    <color name="outline_variant">#334155</color>
+    <color name="launcher_background">#05070B</color>
     <color name="launcher_foreground">#F7F8F3</color>
 </resources>

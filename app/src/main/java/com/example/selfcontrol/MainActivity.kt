@@ -28,13 +28,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var soundSpinner: Spinner
     private var updatingSoundSelection = false
     private var keywordsVisible = false
+    private var notificationPermissionFlowReady = false
+    private var accessibilityPromptShowing = false
     private val notificationPermissionRequest = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted ->
+    ) {
         TrialReminderScheduler.ensureScheduled(this)
-        if (granted) maybeShowAccessibilitySetupPrompt()
+        notificationPermissionFlowReady = true
+        maybeShowAccessibilitySetupPrompt()
     }
-    private val permissionManagerResult = registerForActivityResult(StartActivityForResult()) {
+    private val deviceAdminDisableResult = registerForActivityResult(StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK &&
+            result.data?.getStringExtra(PinLockActivity.EXTRA_LOCK_MODE) ==
+            PinLockActivity.MODE_DEVICE_ADMIN_DISABLE
+        ) {
+            val component = ComponentName(this, SelfControlDeviceAdminReceiver::class.java)
+            val manager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            if (manager.isAdminActive(component)) manager.removeActiveAdmin(component)
+        }
         refreshUi()
     }
 
@@ -48,14 +59,16 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnDeviceAdmin).setOnClickListener {
             requestDeviceAdmin()
         }
-        findViewById<MaterialButton>(R.id.btnManagePermissions).setOnClickListener {
-            permissionManagerResult.launch(Intent(this, PinLockActivity::class.java).apply {
-                putExtra(PinLockActivity.EXTRA_LOCK_MODE, PinLockActivity.MODE_MANAGE_PERMISSIONS)
-            })
-        }
         findViewById<MaterialButton>(R.id.btnUnlockScreen).setOnClickListener {
             startActivity(Intent(this, PinLockActivity::class.java).apply {
-                putExtra(PinLockActivity.EXTRA_LOCK_MODE, PinLockActivity.MODE_EXPIRED)
+                putExtra(
+                    PinLockActivity.EXTRA_LOCK_MODE,
+                    if (lockManager.isFreePlanExpired()) {
+                        PinLockActivity.MODE_EXPIRED
+                    } else {
+                        PinLockActivity.MODE_SUBSCRIPTION
+                    }
+                )
             })
         }
         findViewById<MaterialButton>(R.id.btnAddKeyword).setOnClickListener {
@@ -114,12 +127,12 @@ class MainActivity : AppCompatActivity() {
         val adminComponent = ComponentName(this, SelfControlDeviceAdminReceiver::class.java)
         val policyManager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         if (policyManager.isAdminActive(adminComponent)) {
-            if (!lockManager.isMasterSessionActive()) {
-                requestPermissionManagementPin()
-                return
-            }
-            policyManager.removeActiveAdmin(adminComponent)
-            refreshUi()
+            deviceAdminDisableResult.launch(Intent(this, PinLockActivity::class.java).apply {
+                putExtra(
+                    PinLockActivity.EXTRA_LOCK_MODE,
+                    PinLockActivity.MODE_DEVICE_ADMIN_DISABLE
+                )
+            })
             return
         }
         lockManager.beginSystemPermissionSetup()
@@ -142,36 +155,34 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            maybeShowAccessibilitySetupPrompt()
+            notificationPermissionFlowReady = true
             return
         }
         val permission = android.Manifest.permission.POST_NOTIFICATIONS
         if (ContextCompat.checkSelfPermission(this, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            maybeShowAccessibilitySetupPrompt()
+            notificationPermissionFlowReady = true
             return
         }
-        if (lockManager.hasRequestedNotificationPermission()) return
+        if (lockManager.hasRequestedNotificationPermission()) {
+            notificationPermissionFlowReady = true
+            return
+        }
         lockManager.markNotificationPermissionRequested()
         notificationPermissionRequest.launch(permission)
     }
 
     private fun maybeShowAccessibilitySetupPrompt() {
-        if (!::lockManager.isInitialized) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                this,
-                android.Manifest.permission.POST_NOTIFICATIONS
-            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        if (lockManager.hasShownAccessibilitySetupPrompt() || isAccessibilityServiceEnabled()) return
+        if (!::lockManager.isInitialized || !notificationPermissionFlowReady) return
+        if (accessibilityPromptShowing || lockManager.hasShownAccessibilitySetupPrompt() ||
+            isAccessibilityServiceEnabled()
+        ) return
 
-        lockManager.markAccessibilitySetupPromptShown()
+        accessibilityPromptShowing = true
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(R.string.accessibility_setup_title)
             .setMessage(R.string.accessibility_setup_message)
             .setPositiveButton(R.string.accessibility_setup_allow) { _, _ ->
+                lockManager.markAccessibilitySetupPromptShown()
                 lockManager.beginSystemPermissionSetup()
                 try {
                     startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -193,12 +204,7 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.accessibility_setup_not_now, null)
             .show()
-    }
-
-    private fun requestPermissionManagementPin() {
-        permissionManagerResult.launch(Intent(this, PinLockActivity::class.java).apply {
-            putExtra(PinLockActivity.EXTRA_LOCK_MODE, PinLockActivity.MODE_MANAGE_PERMISSIONS)
-        })
+            .setOnDismissListener { accessibilityPromptShowing = false }
     }
 
     private fun addKeyword() {
@@ -235,7 +241,7 @@ class MainActivity : AppCompatActivity() {
             }
             else -> {
                 val daysLeft = lockManager.remainingTrialDays().toInt()
-                if (daysLeft <= 2) {
+                if (daysLeft <= 1) {
                     status.text = getString(R.string.status_trial, daysLeft)
                     trialInfo.text = resources.getQuantityString(
                         R.plurals.trial_days_remaining,
@@ -248,18 +254,16 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        findViewById<MaterialButton>(R.id.btnUnlockScreen).setText(
-            if (lockManager.isFreePlanExpired() && !lockManager.isSubscriptionActive()) {
-                R.string.btn_enter_subscription
-            } else {
-                R.string.btn_open_unlock
-            }
-        )
+        val subscriptionEntry = findViewById<MaterialButton>(R.id.btnUnlockScreen)
+        subscriptionEntry.visibility = when {
+            lockManager.isSubscriptionActive() -> View.GONE
+            lockManager.isFreePlanExpired() || lockManager.remainingTrialDays() <= 1L -> View.VISIBLE
+            else -> View.GONE
+        }
+        subscriptionEntry.setText(R.string.btn_enter_subscription)
 
         val adminEnabled = isDeviceAdminEnabled()
-        val permissionControlsUnlocked = lockManager.isMasterSessionActive()
-        findViewById<View>(R.id.adminControls).visibility =
-            if (!adminEnabled || permissionControlsUnlocked) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.adminControls).visibility = View.VISIBLE
         findViewById<TextView>(R.id.tvAdminStatus).setText(
             if (adminEnabled) R.string.permission_admin_enabled
             else R.string.permission_admin_disabled
@@ -268,12 +272,6 @@ class MainActivity : AppCompatActivity() {
             if (adminEnabled) R.string.btn_turn_off_device_admin
             else R.string.btn_turn_on_device_admin
         )
-        findViewById<MaterialButton>(R.id.btnManagePermissions).visibility =
-            if (adminEnabled && !permissionControlsUnlocked) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            }
         refreshKeywords()
         if (::soundSpinner.isInitialized) selectSavedSound()
     }

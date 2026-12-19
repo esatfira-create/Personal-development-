@@ -52,8 +52,22 @@ class PinLockActivity : AppCompatActivity() {
             MODE_KEYWORD_DELETE -> R.string.pin_subtitle_delete_keyword
             MODE_ACCESSIBILITY_DISABLE -> R.string.pin_subtitle_disable_accessibility
             MODE_MANAGE_PERMISSIONS -> R.string.pin_subtitle_manage_permissions
+            MODE_DEVICE_ADMIN_DISABLE -> R.string.pin_subtitle_turn_off_device_admin
+            MODE_SUBSCRIPTION -> R.string.pin_subtitle_subscription
             else -> R.string.pin_subtitle_expired
         }
+        val keyHint = when (lockMode) {
+            MODE_KEYWORD_DELETE,
+            MODE_DEVICE_ADMIN_DISABLE -> R.string.hint_turn_off_key
+            MODE_MASTER,
+            MODE_ACCESSIBILITY_DISABLE,
+            MODE_MANAGE_PERMISSIONS -> R.string.hint_master_key
+            MODE_SUBSCRIPTION,
+            MODE_EXPIRED -> R.string.hint_subscription_key
+            else -> R.string.hint_enter_key
+        }
+        findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilPinInput)
+            .hint = getString(keyHint)
         val subtitleView = findViewById<TextView>(R.id.tvLockSubtitle)
         findViewById<MaterialButton>(R.id.btnGoHome).visibility =
             if (lockMode == MODE_EXPIRED) View.VISIBLE else View.GONE
@@ -91,9 +105,10 @@ class PinLockActivity : AppCompatActivity() {
 
         val accepted = when (lockMode) {
             MODE_MASTER -> lockManager.verifyMasterPin(entered)
-            MODE_KEYWORD_DELETE -> keywordToDelete != null && lockManager.verifyMasterPin(entered)
+            MODE_KEYWORD_DELETE -> keywordToDelete != null && lockManager.verifyTurnOffKey(entered)
             MODE_ACCESSIBILITY_DISABLE -> lockManager.verifyMasterPin(entered)
             MODE_MANAGE_PERMISSIONS -> lockManager.verifyMasterPin(entered)
+            MODE_DEVICE_ADMIN_DISABLE -> lockManager.verifyTurnOffKey(entered)
             else -> lockManager.verifyAndUnlockPlan(entered)
         }
         if (!accepted) {
@@ -111,6 +126,10 @@ class PinLockActivity : AppCompatActivity() {
         } else if (lockMode == MODE_KEYWORD_DELETE) {
             keywordToDelete?.let(lockManager::removeKeyword)
             Toast.makeText(this, R.string.msg_keyword_deleted, Toast.LENGTH_SHORT).show()
+        } else if (lockMode == MODE_DEVICE_ADMIN_DISABLE) {
+            setResult(RESULT_OK, Intent().putExtra(EXTRA_LOCK_MODE, lockMode))
+            finish()
+            return
         } else if (lockMode == MODE_ACCESSIBILITY_DISABLE) {
             lockManager.grantAccessibilityDisableSession()
             Toast.makeText(this, R.string.msg_accessibility_disable_authorized, Toast.LENGTH_LONG).show()
@@ -129,5 +148,7 @@ class PinLockActivity : AppCompatActivity() {
         const val MODE_KEYWORD_DELETE = "KEYWORD_DELETE"
         const val MODE_ACCESSIBILITY_DISABLE = "ACCESSIBILITY_DISABLE"
         const val MODE_MANAGE_PERMISSIONS = "MANAGE_PERMISSIONS"
+        const val MODE_DEVICE_ADMIN_DISABLE = "DEVICE_ADMIN_DISABLE"
+        const val MODE_SUBSCRIPTION = "SUBSCRIPTION"
     }
 }
