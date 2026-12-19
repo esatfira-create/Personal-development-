@@ -210,11 +210,20 @@
                     android:layout_marginTop="8dp"
                     android:text="@string/btn_add_keyword" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSeeKeywords"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/btn_see_keywords" />
+
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chipGroupKeywords"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:visibility="gone"
                     app:chipSpacingHorizontal="8dp"
                     app:chipSpacingVertical="4dp" />
             </LinearLayout>

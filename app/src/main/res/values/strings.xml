@@ -32,6 +32,8 @@
     <string name="keywords_description">Built-in defaults are always active: nsfw, porn, xxx, onlyfans, adult video.</string>
     <string name="hint_keyword">Add a word or phrase</string>
     <string name="btn_add_keyword">Add keyword</string>
+    <string name="btn_see_keywords">See keywords</string>
+    <string name="btn_hide_keywords">Hide keywords</string>
     <string name="msg_keyword_empty">Enter a keyword first.</string>
     <string name="msg_keyword_added">Keyword added.</string>
     <string name="msg_keyword_duplicate">That keyword is already in your list.</string>
@@ -43,6 +45,8 @@
     <string name="contact_handle">Telegram: @infulanceET</string>
     <string name="pin_subtitle_master">Enter the master PIN to open protected Settings screens. This allows Settings for five minutes. Support: @infulanceET</string>
     <string name="pin_subtitle_delete_keyword">Enter the master PIN to confirm removing this blocked keyword.</string>
+    <string name="pin_subtitle_disable_accessibility">Enter the master PIN to allow turning off Self Control Accessibility.</string>
+    <string name="msg_accessibility_disable_authorized">Master PIN accepted. Accessibility can be turned off for 45 seconds.</string>
     <string name="pin_subtitle_expired">Your trial has ended. Enter an offline subscription key to unlock Self Control. Support: @infulanceET</string>
     <string name="hint_enter_key">Master PIN or subscription key</string>
     <string name="btn_unlock">Unlock</string>

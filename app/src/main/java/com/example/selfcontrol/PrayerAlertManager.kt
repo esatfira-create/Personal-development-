@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.ToneGenerator
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -57,6 +58,12 @@ class PrayerAlertManager(context: Context) {
 
     private fun playRecording(resourceId: Int, fallbackSound: AlertSound): Boolean {
         val player = MediaPlayer.create(appContext, resourceId) ?: return false
+        player.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+        )
         mediaPlayer = player
         player.setOnCompletionListener { completedPlayer ->
             if (mediaPlayer === completedPlayer) releaseMediaPlayer()

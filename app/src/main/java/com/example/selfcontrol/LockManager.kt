@@ -62,6 +62,15 @@ class LockManager(context: Context) {
     fun isSystemPermissionSetupActive(): Boolean =
         System.currentTimeMillis() < prefs.getLong(KEY_PERMISSION_SETUP_UNTIL, 0L)
 
+    fun grantAccessibilityDisableSession() {
+        prefs.edit()
+            .putLong(KEY_ACCESSIBILITY_DISABLE_UNTIL, System.currentTimeMillis() + ACCESSIBILITY_DISABLE_MILLIS)
+            .apply()
+    }
+
+    fun isAccessibilityDisableSessionActive(): Boolean =
+        System.currentTimeMillis() < prefs.getLong(KEY_ACCESSIBILITY_DISABLE_UNTIL, 0L)
+
     fun verifyMasterPin(input: String): Boolean = input.trim() == MASTER_PIN
 
     fun verifyAndUnlockPlan(input: String): Boolean {
@@ -122,9 +131,11 @@ class LockManager(context: Context) {
         private const val KEY_TRIAL_REMINDER_SENT = "trial_reminder_sent"
         private const val KEY_NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
         private const val KEY_PERMISSION_SETUP_UNTIL = "permission_setup_until"
+        private const val KEY_ACCESSIBILITY_DISABLE_UNTIL = "accessibility_disable_until"
         private const val TRIAL_DAYS = 7L
         private val MASTER_SESSION_MILLIS = TimeUnit.MINUTES.toMillis(5)
         private val PERMISSION_SETUP_MILLIS = TimeUnit.MINUTES.toMillis(10)
+        private val ACCESSIBILITY_DISABLE_MILLIS = TimeUnit.SECONDS.toMillis(45)
 
         const val MASTER_PIN = "4829"
         private val SUBSCRIPTION_KEYS = setOf("SC-PRO-2026", "INFULACERET-VIP")

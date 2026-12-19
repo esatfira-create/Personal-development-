@@ -38,7 +38,8 @@ Gradle wrapper is present, the workflow uses its provisioned Gradle 8.9 installa
 
 The master PIN is `4829`. The trial and subscription-key entry are shown in the app; after the
 seven-day trial expires, the plan status changes to locked and prompts for a subscription key.
-On the sixth day, the app schedules a local notification with a Telegram **Subscribe** action.
+The free-plan text is hidden until the final two days, including the sixth day. On the sixth day,
+the app schedules a local notification with a Telegram **Subscribe** action.
 Notification permission is requested once on Android 13 and later; Android may prevent delivery
 if notifications are denied or disabled.
 Offline subscription keys accepted by this build are `SC-PRO-2026` and `INFULACERET-VIP`. These

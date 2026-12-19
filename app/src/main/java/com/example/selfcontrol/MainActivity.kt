@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -25,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lockManager: LockManager
     private lateinit var soundSpinner: Spinner
     private var updatingSoundSelection = false
+    private var keywordsVisible = false
     private val notificationPermissionRequest = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
@@ -51,6 +53,10 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnAddKeyword).setOnClickListener {
             addKeyword()
+        }
+        findViewById<MaterialButton>(R.id.btnSeeKeywords).setOnClickListener {
+            keywordsVisible = !keywordsVisible
+            refreshKeywords()
         }
         findViewById<TextView>(R.id.tvContactHandle).setOnClickListener {
             TelegramSupport.open(this)
@@ -192,13 +198,18 @@ class MainActivity : AppCompatActivity() {
                 trialInfo.setText(R.string.trial_info_expired)
             }
             else -> {
-                status.text = getString(R.string.status_trial, lockManager.remainingTrialDays())
                 val daysLeft = lockManager.remainingTrialDays().toInt()
-                trialInfo.text = resources.getQuantityString(
-                    R.plurals.trial_days_remaining,
-                    daysLeft,
-                    daysLeft
-                )
+                if (daysLeft <= 2) {
+                    status.text = getString(R.string.status_trial, daysLeft)
+                    trialInfo.text = resources.getQuantityString(
+                        R.plurals.trial_days_remaining,
+                        daysLeft,
+                        daysLeft
+                    )
+                } else {
+                    status.setText(R.string.status_active)
+                    trialInfo.text = ""
+                }
             }
         }
         findViewById<MaterialButton>(R.id.btnUnlockScreen).setText(
@@ -225,8 +236,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshKeywords() {
         val group = findViewById<ChipGroup>(R.id.chipGroupKeywords)
+        val toggle = findViewById<MaterialButton>(R.id.btnSeeKeywords)
         group.removeAllViews()
-        lockManager.getKeywords().sorted().forEach { keyword ->
+        val keywords = lockManager.getKeywords().sorted()
+        group.visibility = if (keywordsVisible) View.VISIBLE else View.GONE
+        toggle.setText(
+            if (keywordsVisible) R.string.btn_hide_keywords else R.string.btn_see_keywords
+        )
+        toggle.isEnabled = keywords.isNotEmpty()
+        if (keywords.isEmpty()) {
+            keywordsVisible = false
+            group.visibility = View.GONE
+            toggle.setText(R.string.btn_see_keywords)
+        }
+        keywords.forEach { keyword ->
             val chip = Chip(this).apply {
                 text = keyword
                 isCloseIconVisible = true

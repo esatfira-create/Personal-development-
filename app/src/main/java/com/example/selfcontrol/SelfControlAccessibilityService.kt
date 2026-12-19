@@ -34,8 +34,19 @@ class SelfControlAccessibilityService : AccessibilityService() {
         val screenText = extractScreenText(rootInActiveWindow, event)
         if (screenText.isBlank()) return
 
+        val isSetupScreen = lockManager.isSystemPermissionSetupActive()
+        val isAccessibilityDisableScreen =
+            BlockPolicy.isAccessibilityDisableScreen(packageName, screenText)
+        if (!isSetupScreen &&
+            isAccessibilityDisableScreen &&
+            !lockManager.isAccessibilityDisableSessionActive()
+        ) {
+            launchPinLock(PinLockActivity.MODE_ACCESSIBILITY_DISABLE)
+            return
+        }
+
         if (!lockManager.isMasterSessionActive() &&
-            !lockManager.isSystemPermissionSetupActive() &&
+            !isSetupScreen &&
             BlockPolicy.isProtectedSettingsScreen(packageName, screenText)
         ) {
             launchPinLock(PinLockActivity.MODE_MASTER)
