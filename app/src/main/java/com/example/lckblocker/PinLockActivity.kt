@@ -1,5 +1,5 @@
 
-package com.example.lckblocker
+package com.example.selfcontrol
 
 import android.content.Intent
 import android.os.Bundle
@@ -43,7 +43,7 @@ class PinLockActivity : AppCompatActivity() {
             }
 
             val unlocked = if (mode == "MASTER") {
-                entered == MASTER_PIN || lockManager.verifyMasterKey(entered)
+                lockManager.verifyMasterKey(entered)
             } else {
                 lockManager.verifyAndUnlockPlan(entered)
             }
@@ -62,16 +62,12 @@ class PinLockActivity : AppCompatActivity() {
         }
 
         btnGoHome.setOnClickListener {
-            goHome()
+            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            startActivity(homeIntent)
+            finish()
         }
-    }
-
-    private fun goHome() {
-        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_HOME)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        startActivity(homeIntent)
-        finish()
     }
 }
