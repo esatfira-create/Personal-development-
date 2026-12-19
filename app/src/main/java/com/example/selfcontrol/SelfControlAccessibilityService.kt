@@ -2,13 +2,14 @@ package com.example.selfcontrol
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 class SelfControlAccessibilityService : AccessibilityService() {
     private lateinit var alerts: PrayerAlertManager
     private lateinit var lockManager: LockManager
-    private var lastBlockTime = 0L
+    private var lastBlockActionTime = 0L
     private var lastLockLaunchTime = 0L
 
     override fun onServiceConnected() {
@@ -23,7 +24,10 @@ class SelfControlAccessibilityService : AccessibilityService() {
         if (!::lockManager.isInitialized) lockManager = LockManager(this)
 
         val packageName = event.packageName?.toString() ?: return
-        if (packageName == this.packageName) return
+        if (isSelfControlWindow(packageName, event)) return
+
+        val root = rootInActiveWindow
+        if (root?.packageName?.toString() == this.packageName) return
 
         if (lockManager.isFreePlanExpired()) {
             launchPinLock(PinLockActivity.MODE_EXPIRED)
@@ -31,7 +35,7 @@ class SelfControlAccessibilityService : AccessibilityService() {
         }
         if (!lockManager.isProtectionEnabled()) return
 
-        val screenText = extractScreenText(rootInActiveWindow, event)
+        val screenText = extractScreenText(root, event)
         if (screenText.isBlank()) return
 
         val isSetupScreen = lockManager.isSystemPermissionSetupActive()
@@ -53,11 +57,26 @@ class SelfControlAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (!BlockPolicy.containsBlockedKeyword(screenText, lockManager.getKeywords())) return
-        val now = System.currentTimeMillis()
-        if (now - lastBlockTime < BLOCK_DEBOUNCE_MILLIS) return
+        if (packageName.contains("settings", ignoreCase = true)) return
 
-        lastBlockTime = now
+        if (!BlockPolicy.containsBlockedKeyword(screenText, lockManager.getKeywords())) return
+        playNextPrayer()
+    }
+
+    private fun isSelfControlWindow(
+        eventPackageName: String,
+        event: AccessibilityEvent
+    ): Boolean =
+        eventPackageName == packageName ||
+            event.className?.toString()?.startsWith("$packageName.") == true
+
+    private fun playNextPrayer() {
+        val now = SystemClock.elapsedRealtime()
+        if (lastBlockActionTime != 0L &&
+            now - lastBlockActionTime < BLOCK_DEBOUNCE_MILLIS
+        ) return
+
+        lastBlockActionTime = now
         performGlobalAction(GLOBAL_ACTION_BACK)
         alerts.play(lockManager.getSelectedSound())
     }
