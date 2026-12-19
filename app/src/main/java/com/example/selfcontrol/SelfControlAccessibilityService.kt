@@ -14,6 +14,8 @@ class SelfControlAccessibilityService : AccessibilityService() {
     private lateinit var lockManager: LockManager
     private var lastBlockActionTime = 0L
     private var lastLockLaunchTime = 0L
+    private var lastAccessibilitySettingsTime = 0L
+    private var accessibilityMasterPromptActive = false
     private var pendingBlockPackage: String? = null
     private var pendingBlockAction: Runnable? = null
 
@@ -50,28 +52,49 @@ class SelfControlAccessibilityService : AccessibilityService() {
         if (!lockManager.isProtectionEnabled()) return
 
         val screenText = extractScreenText(root, event)
-        if (screenText.isBlank()) return
+        val settingsSignals = extractSettingsSignals(root, event)
+        if (screenText.isBlank() && settingsSignals.isBlank()) return
+        val now = SystemClock.elapsedRealtime()
+        val recentlyOnAccessibilityPage =
+            now - lastAccessibilitySettingsTime <= ACCESSIBILITY_NAVIGATION_WINDOW_MILLIS
 
         val isSetupScreen = lockManager.isSystemPermissionSetupActive()
         val isDeviceAdminSettingsScreen =
-            BlockPolicy.isDeviceAdminSettingsScreen(packageName, screenText)
+            BlockPolicy.isDeviceAdminSettingsScreen(packageName, settingsSignals)
+        val isAccessibilitySettingsPage =
+            BlockPolicy.isAccessibilitySettingsPage(packageName, settingsSignals)
+        val isAccessibilityMasterKeyScreen =
+            BlockPolicy.isAccessibilityMasterKeyScreen(
+                packageName,
+                settingsSignals,
+                recentlyOnAccessibilityPage
+            )
         val isAccessibilityDisableScreen =
-            BlockPolicy.isAccessibilityDisableScreen(packageName, screenText)
+            BlockPolicy.isAccessibilityDisableScreen(packageName, settingsSignals)
         val isDeviceAdminDeactivationScreen =
-            BlockPolicy.isDeviceAdminDeactivationScreen(packageName, screenText)
-        if (isSetupScreen && (isDeviceAdminSettingsScreen || isAccessibilityDisableScreen)) {
+            BlockPolicy.isDeviceAdminDeactivationScreen(packageName, settingsSignals)
+        if (isAccessibilitySettingsPage) {
+            lastAccessibilitySettingsTime = now
+        }
+        val shouldRequireAccessibilityMasterKey =
+            isAccessibilityMasterKeyScreen || isAccessibilityDisableScreen
+        if (isSetupScreen && (isDeviceAdminSettingsScreen || isAccessibilitySettingsPage)) {
             cancelPendingBlock()
             return
         }
 
-        if (isAccessibilityDisableScreen) {
+        if (shouldRequireAccessibilityMasterKey) {
             cancelPendingBlock()
-            if (!lockManager.isMasterSessionActive() &&
-                !lockManager.isAccessibilityDisableSessionActive()
-            ) {
-                launchPinLock(PinLockActivity.MODE_ACCESSIBILITY_DISABLE)
+            if (lockManager.isMasterSessionActive()) {
+                accessibilityMasterPromptActive = false
+            } else if (!accessibilityMasterPromptActive) {
+                accessibilityMasterPromptActive = true
+                launchPinLock(PinLockActivity.MODE_MASTER)
             }
             return
+        }
+        if (!isAccessibilitySettingsPage && !recentlyOnAccessibilityPage) {
+            accessibilityMasterPromptActive = false
         }
 
         if (isDeviceAdminSettingsScreen || isDeviceAdminDeactivationScreen) {
@@ -163,6 +186,28 @@ class SelfControlAccessibilityService : AccessibilityService() {
     private fun extractNodeText(root: AccessibilityNodeInfo): String =
         buildString { appendNodeText(root, this) }
 
+    private fun extractSettingsSignals(
+        root: AccessibilityNodeInfo?,
+        event: AccessibilityEvent
+    ): String = buildString {
+        event.text.forEach { text ->
+            if (!text.isNullOrBlank()) append(text).append(' ')
+        }
+        event.contentDescription?.takeIf { it.isNotBlank() }?.let { append(it).append(' ') }
+        event.className?.takeIf { it.isNotBlank() }?.let { append(it).append(' ') }
+        if (root != null) appendNodeSettingsSignals(root, this)
+    }
+
+    private fun appendNodeSettingsSignals(node: AccessibilityNodeInfo, output: StringBuilder) {
+        node.text?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
+        node.contentDescription?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
+        node.viewIdResourceName?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
+        node.className?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { child -> appendNodeSettingsSignals(child, output) }
+        }
+    }
+
     private fun appendNodeText(node: AccessibilityNodeInfo, output: StringBuilder) {
         node.text?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
         node.contentDescription?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
@@ -193,6 +238,7 @@ class SelfControlAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val ACCESSIBILITY_NAVIGATION_WINDOW_MILLIS = 30_000L
         private const val BLOCK_CONFIRMATION_DELAY_MILLIS = 4_000L
         private const val BLOCK_DEBOUNCE_MILLIS = 2_500L
         private const val LOCK_LAUNCH_DEBOUNCE_MILLIS = 1_500L
