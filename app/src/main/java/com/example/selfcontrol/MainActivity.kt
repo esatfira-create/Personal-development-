@@ -30,8 +30,9 @@ class MainActivity : AppCompatActivity() {
     private var keywordsVisible = false
     private val notificationPermissionRequest = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) {
+    ) { granted ->
         TrialReminderScheduler.ensureScheduled(this)
+        if (granted) maybeShowAccessibilitySetupPrompt()
     }
     private val permissionManagerResult = registerForActivityResult(StartActivityForResult()) {
         refreshUi()
@@ -44,9 +45,6 @@ class MainActivity : AppCompatActivity() {
         TrialReminderScheduler.ensureScheduled(this)
         requestNotificationPermissionIfNeeded()
 
-        findViewById<MaterialButton>(R.id.btnAccessibility).setOnClickListener {
-            openAccessibilitySettings()
-        }
         findViewById<MaterialButton>(R.id.btnDeviceAdmin).setOnClickListener {
             requestDeviceAdmin()
         }
@@ -75,10 +73,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (isAccessibilityServiceEnabled() || isDeviceAdminEnabled()) {
-            lockManager.clearSystemPermissionSetup()
-        }
+        lockManager.clearSystemPermissionSetup()
         TrialReminderScheduler.ensureScheduled(this)
+        maybeShowAccessibilitySetupPrompt()
         refreshUi()
     }
 
@@ -143,31 +140,59 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openAccessibilitySettings() {
-        val accessibilityEnabled = isAccessibilityServiceEnabled()
-        if (accessibilityEnabled && !lockManager.isMasterSessionActive()) {
-            requestPermissionManagementPin()
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            maybeShowAccessibilitySetupPrompt()
             return
         }
-        if (!accessibilityEnabled) lockManager.beginSystemPermissionSetup()
-        try {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        } catch (_: android.content.ActivityNotFoundException) {
-            lockManager.clearSystemPermissionSetup()
-            Toast.makeText(this, R.string.msg_accessibility_settings_unavailable, Toast.LENGTH_LONG).show()
-        } catch (_: SecurityException) {
-            lockManager.clearSystemPermissionSetup()
-            Toast.makeText(this, R.string.msg_accessibility_settings_unavailable, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val permission = android.Manifest.permission.POST_NOTIFICATIONS
-        if (ContextCompat.checkSelfPermission(this, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        if (ContextCompat.checkSelfPermission(this, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            maybeShowAccessibilitySetupPrompt()
+            return
+        }
         if (lockManager.hasRequestedNotificationPermission()) return
         lockManager.markNotificationPermissionRequested()
         notificationPermissionRequest.launch(permission)
+    }
+
+    private fun maybeShowAccessibilitySetupPrompt() {
+        if (!::lockManager.isInitialized) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        if (lockManager.hasShownAccessibilitySetupPrompt() || isAccessibilityServiceEnabled()) return
+
+        lockManager.markAccessibilitySetupPromptShown()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.accessibility_setup_title)
+            .setMessage(R.string.accessibility_setup_message)
+            .setPositiveButton(R.string.accessibility_setup_allow) { _, _ ->
+                lockManager.beginSystemPermissionSetup()
+                try {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    lockManager.clearSystemPermissionSetup()
+                    Toast.makeText(
+                        this,
+                        R.string.msg_accessibility_settings_unavailable,
+                        Toast.LENGTH_LONG
+                    ).show()
+                } catch (_: SecurityException) {
+                    lockManager.clearSystemPermissionSetup()
+                    Toast.makeText(
+                        this,
+                        R.string.msg_accessibility_settings_unavailable,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .setNegativeButton(R.string.accessibility_setup_not_now, null)
+            .show()
     }
 
     private fun requestPermissionManagementPin() {
@@ -231,21 +256,10 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        val accessibilityEnabled = isAccessibilityServiceEnabled()
         val adminEnabled = isDeviceAdminEnabled()
         val permissionControlsUnlocked = lockManager.isMasterSessionActive()
-        findViewById<View>(R.id.accessibilityControls).visibility =
-            if (!accessibilityEnabled || permissionControlsUnlocked) View.VISIBLE else View.GONE
         findViewById<View>(R.id.adminControls).visibility =
             if (!adminEnabled || permissionControlsUnlocked) View.VISIBLE else View.GONE
-        findViewById<TextView>(R.id.tvAccessibilityStatus).setText(
-            if (accessibilityEnabled) R.string.permission_accessibility_enabled
-            else R.string.permission_accessibility_disabled
-        )
-        findViewById<MaterialButton>(R.id.btnAccessibility).setText(
-            if (accessibilityEnabled) R.string.btn_turn_off_accessibility
-            else R.string.btn_turn_on_accessibility
-        )
         findViewById<TextView>(R.id.tvAdminStatus).setText(
             if (adminEnabled) R.string.permission_admin_enabled
             else R.string.permission_admin_disabled
@@ -255,7 +269,7 @@ class MainActivity : AppCompatActivity() {
             else R.string.btn_turn_on_device_admin
         )
         findViewById<MaterialButton>(R.id.btnManagePermissions).visibility =
-            if ((accessibilityEnabled || adminEnabled) && !permissionControlsUnlocked) {
+            if (adminEnabled && !permissionControlsUnlocked) {
                 View.VISIBLE
             } else {
                 View.GONE
@@ -304,7 +318,8 @@ class MainActivity : AppCompatActivity() {
         return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .any { service ->
                 val info = service.resolveInfo.serviceInfo
-                info.packageName == packageName && info.name.endsWith(".SelfControlAccessibilityService")
+                info.packageName == packageName &&
+                    info.name.endsWith(".SelfControlAccessibilityService")
             }
     }
 

@@ -49,6 +49,13 @@ class LockManager(context: Context) {
         prefs.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED, true).apply()
     }
 
+    fun hasShownAccessibilitySetupPrompt(): Boolean =
+        prefs.getBoolean(KEY_ACCESSIBILITY_SETUP_PROMPT_SHOWN, false)
+
+    fun markAccessibilitySetupPromptShown() {
+        prefs.edit().putBoolean(KEY_ACCESSIBILITY_SETUP_PROMPT_SHOWN, true).apply()
+    }
+
     fun beginSystemPermissionSetup() {
         prefs.edit()
             .putLong(KEY_PERMISSION_SETUP_UNTIL, System.currentTimeMillis() + PERMISSION_SETUP_MILLIS)
@@ -130,6 +137,7 @@ class LockManager(context: Context) {
         private const val KEY_MASTER_SESSION_UNTIL = "master_session_until"
         private const val KEY_TRIAL_REMINDER_SENT = "trial_reminder_sent"
         private const val KEY_NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
+        private const val KEY_ACCESSIBILITY_SETUP_PROMPT_SHOWN = "accessibility_setup_prompt_shown"
         private const val KEY_PERMISSION_SETUP_UNTIL = "permission_setup_until"
         private const val KEY_ACCESSIBILITY_DISABLE_UNTIL = "accessibility_disable_until"
         private const val TRIAL_DAYS = 7L

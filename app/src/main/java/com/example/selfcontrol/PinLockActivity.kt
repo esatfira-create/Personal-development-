@@ -55,6 +55,8 @@ class PinLockActivity : AppCompatActivity() {
             else -> R.string.pin_subtitle_expired
         }
         val subtitleView = findViewById<TextView>(R.id.tvLockSubtitle)
+        findViewById<MaterialButton>(R.id.btnGoHome).visibility =
+            if (lockMode == MODE_EXPIRED) View.VISIBLE else View.GONE
         val subtitleText = getString(subtitle)
         val handle = "@infulanceET"
         val handleStart = subtitleText.indexOf(handle)

@@ -20,11 +20,11 @@ Gradle wrapper is present, the workflow uses its provisioned Gradle 8.9 installa
 ## Setup on device
 
 1. Install the debug APK and open **Self Control**.
-2. Enable the Accessibility Service from the permission card. The service page is opened directly
-   where Android supports it and otherwise falls back to Accessibility Settings. Android requires
-   the user to confirm this permission. During this setup flow, Self Control temporarily allows
-   the system settings screen instead of intercepting it. The service watches window state and
-   content changes, and never reads Self Control's own screens.
+2. Allow notifications when Android asks. Then accept the one-time Accessibility setup prompt to
+   open Android Accessibility Settings and enable Self Control's service. Android requires you to
+   confirm this permission in system settings. Self Control temporarily allows this initial setup
+   flow and never reads its own screens. Accessibility has no on/off control on the app's home page;
+   turning it off in Android Settings requires the master PIN prompt.
 3. Optionally enable Device Admin from the permission card. Android requires the user to approve
    this setting; Device Admin does not make an app impossible for the device owner to uninstall.
 4. Select **Random Prayer Sound** or **Mute**, and add custom keywords. Random Prayer Sound
@@ -43,13 +43,12 @@ the app schedules a local notification with a Telegram **Subscribe** action.
 Notification permission is requested once on Android 13 and later; Android may prevent delivery
 if notifications are denied or disabled.
 
-Once Accessibility or Device Admin is enabled, its controls are hidden. Use **Unlock permission
-controls** and enter the master PIN to show them again. Device Admin can be removed from inside
-the app after unlocking; Accessibility must still be switched off in Android Settings.
+Device Admin controls are unchanged: after activation, use **Unlock permission controls** and
+enter the master PIN to show them again. Device Admin can be removed from inside the app after
+unlocking.
 Offline subscription keys accepted by this build are `SC-PRO-2026` and `INFULACERET-VIP`. These
 values are checked locally and are not sent to a server. Tap **@infulanceET** in the app to open
 the Telegram chat.
 
-Android requires explicit user approval to enable an Accessibility Service. The app button opens
-Self Control's service page directly on supported Android versions and falls back to Accessibility
-Settings otherwise; Android does not allow an ordinary app to silently switch this permission on.
+Android requires explicit user approval to enable an Accessibility Service; an ordinary app cannot
+silently switch this permission on.
