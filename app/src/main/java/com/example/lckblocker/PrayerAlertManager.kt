@@ -1,56 +1,33 @@
-package com.example.lckblocker
+package com.example.selfcontrol
 
 import android.content.Context
-import android.media.MediaPlayer
-import android.widget.Toast
+import android.media.ToneGenerator
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 
 class PrayerAlertManager(private val context: Context) {
 
-    private var mediaPlayer: MediaPlayer? = null
-    private var currentIndex = 0
+    private val handler = Handler(Looper.getMainLooper())
+    private var toneGenerator: ToneGenerator? = null
 
     fun playNextPrayer() {
         stopPrayer()
-        val resId = getPrayerResourceId(currentIndex)
-        currentIndex = (currentIndex + 1) % 3
-
-        if (resId == 0) {
-            Toast.makeText(
-                context,
-                "የጸሎት MP3 ፋይሎች (prayer_1.mp3..3) በ res/raw ውስጥ አልተገኙም",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
         try {
-            mediaPlayer = MediaPlayer.create(context, resId)?.apply {
-                setOnCompletionListener {
-                    stopPrayer()
-                }
-                start()
+            toneGenerator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85).apply {
+                startTone(ToneGenerator.TONE_PROP_BEEP, 400)
             }
+            handler.postDelayed({ stopPrayer() }, 500L)
         } catch (_: Exception) {
-            Toast.makeText(context, "የጸሎት ድምጽ ማጫወት አልተቻለም", Toast.LENGTH_SHORT).show()
         }
     }
 
     fun stopPrayer() {
+        handler.removeCallbacksAndMessages(null)
         try {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
+            toneGenerator?.release()
         } catch (_: Exception) {
-        } finally {
-            mediaPlayer = null
         }
-    }
-
-    private fun getPrayerResourceId(index: Int): Int {
-        val name = when (index) {
-            0 -> "prayer_1"
-            1 -> "prayer_2"
-            else -> "prayer_3"
-        }
-        return context.resources.getIdentifier(name, "raw", context.packageName)
+        toneGenerator = null
     }
 }
