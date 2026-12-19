@@ -1,32 +1,19 @@
-package com.example.lckblocker // የራስህን package name አስተካክል
+package com.example.selfcontrol
 
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
-import com.google.android.material.switchmaterial.SwitchMaterial
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var lockManager: LockManager
-    private lateinit var tvPlanBadge: TextView
-    private lateinit var tvStatusValue: TextView
-    private lateinit var tvKeywordsList: TextView
-    private lateinit var switchProtection: SwitchMaterial
-
-    private val masterLockLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == RESULT_OK) {
-                refreshUi()
-            }
-        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,96 +21,72 @@ class MainActivity : AppCompatActivity() {
 
         lockManager = LockManager(this)
 
-        tvPlanBadge = findViewById(R.id.tvPlanBadge)
-        tvStatusValue = findViewById(R.id.tvStatusValue)
-        tvKeywordsList = findViewById(R.id.tvKeywordsList)
-        switchProtection = findViewById(R.id.switchProtection)
-
-        val btnLanguage = findViewById<Button>(R.id.btnLanguage)
-        val btnGrantPermission = findViewById<Button>(R.id.btnGrantPermission)
+        val btnAccessibility = findViewById<Button>(R.id.btnAccessibility)
+        val btnDeviceAdmin = findViewById<Button>(R.id.btnDeviceAdmin)
+        val btnUnlockScreen = findViewById<Button>(R.id.btnUnlockScreen)
         val etKeyword = findViewById<EditText>(R.id.etKeyword)
         val btnAddKeyword = findViewById<Button>(R.id.btnAddKeyword)
-        val btnRequestMasterKey = findViewById<Button>(R.id.btnRequestMasterKey)
-        val btnContactTelegram = findViewById<Button>(R.id.btnContactTelegram)
 
-        btnLanguage.setOnClickListener {
-            val currentTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-            val nextTag = if (currentTags.startsWith("am")) "en" else "am"
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(nextTag))
-        }
-
-        btnGrantPermission.setOnClickListener {
+        btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
+        btnDeviceAdmin.setOnClickListener {
+            val adminComponent = ComponentName(this, SelfControlDeviceAdminReceiver::class.java)
+            val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
+                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.msg_admin_desc))
+            }
+            startActivity(intent)
+        }
+
+        btnUnlockScreen.setOnClickListener {
+            val intent = Intent(this, PinLockActivity::class.java).apply {
+                putExtra("LOCK_MODE", "EXPIRED")
+            }
+            startActivity(intent)
+        }
+
         btnAddKeyword.setOnClickListener {
-            val word = etKeyword.text.toString()
-            if (word.isNotBlank()) {
-                lockManager.addKeyword(word)
-                etKeyword.text.clear()
-                renderKeywords()
+            val word = etKeyword.text?.toString()?.trim().orEmpty()
+            if (word.isEmpty()) {
+                Toast.makeText(this, getString(R.string.msg_keyword_empty), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-        }
-
-        switchProtection.setOnCheckedChangeListener { _, isChecked ->
-            if (!isChecked && lockManager.isProtectionEnabled()) {
-                switchProtection.isChecked = true
-                openLockScreen("MASTER")
-            } else {
-                lockManager.setProtectionEnabled(isChecked)
-                refreshUi()
-            }
-        }
-
-        btnRequestMasterKey.setOnClickListener {
-            openLockScreen("MASTER")
-        }
-
-        btnContactTelegram.setOnClickListener {
-            val tgIntent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://t.me/${LockManager.TELEGRAM_USERNAME}")
-            )
-            startActivity(tgIntent)
-        }
-
-        refreshUi()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (lockManager.isFreePlanExpired()) {
-            openLockScreen("EXPIRED")
-        } else {
+            lockManager.addKeyword(word)
+            etKeyword.text?.clear()
+            Toast.makeText(this, getString(R.string.msg_keyword_added), Toast.LENGTH_SHORT).show()
             refreshUi()
         }
     }
 
-    private fun openLockScreen(mode: String) {
-        val intent = Intent(this, PinLockActivity::class.java).apply {
-            putExtra("LOCK_MODE", mode)
-        }
-        masterLockLauncher.launch(intent)
+    override fun onResume() {
+        super.onResume()
+        refreshUi()
     }
 
     private fun refreshUi() {
-        val enabled = lockManager.isProtectionEnabled()
-        switchProtection.isChecked = enabled
-        tvStatusValue.text = if (enabled) getString(R.string.status_active) else getString(R.string.status_paused)
-        tvPlanBadge.text = if (lockManager.isFreePlanExpired()) {
-            getString(R.string.plan_expired)
-        } else {
-            getString(R.string.plan_free_trial)
-        }
-        renderKeywords()
-    }
+        val tvStatus = findViewById<TextView>(R.id.tvStatus)
+        val tvTrialInfo = findViewById<TextView>(R.id.tvTrialInfo)
+        val tvKeywordsList = findViewById<TextView>(R.id.tvKeywordsList)
 
-    private fun renderKeywords() {
+        tvStatus.text = when {
+            lockManager.isFreePlanExpired() -> getString(R.string.status_expired)
+            lockManager.isProtectionEnabled() -> getString(R.string.status_active)
+            else -> getString(R.string.status_disabled)
+        }
+
+        tvTrialInfo.text = if (lockManager.isSubscriptionActive()) {
+            "Plan: Active Subscription"
+        } else {
+            "Free Trial Remaining: ${lockManager.remainingTrialDays()} days"
+        }
+
         val words = lockManager.getKeywords()
         tvKeywordsList.text = if (words.isEmpty()) {
-            getString(R.string.no_keywords_yet)
+            "Custom keywords: none"
         } else {
-            words.joinToString(separator = "  •  ")
+            "Custom keywords: ${words.joinToString(", ")}"
         }
     }
 }
