@@ -2,15 +2,20 @@ package com.example.selfcontrol
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 class SelfControlAccessibilityService : AccessibilityService() {
+    private val handler = Handler(Looper.getMainLooper())
     private lateinit var alerts: PrayerAlertManager
     private lateinit var lockManager: LockManager
     private var lastBlockActionTime = 0L
     private var lastLockLaunchTime = 0L
+    private var pendingBlockPackage: String? = null
+    private var pendingBlockAction: Runnable? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -24,10 +29,19 @@ class SelfControlAccessibilityService : AccessibilityService() {
         if (!::lockManager.isInitialized) lockManager = LockManager(this)
 
         val packageName = event.packageName?.toString() ?: return
-        if (isSelfControlWindow(packageName, event)) return
+        if (isSelfControlWindow(packageName, event)) {
+            cancelPendingBlock()
+            return
+        }
 
         val root = rootInActiveWindow
-        if (root?.packageName?.toString() == this.packageName) return
+        if (root?.packageName?.toString() == this.packageName) {
+            cancelPendingBlock()
+            return
+        }
+        if (pendingBlockPackage != null && pendingBlockPackage != packageName) {
+            cancelPendingBlock()
+        }
 
         if (lockManager.isFreePlanExpired()) {
             launchPinLock(PinLockActivity.MODE_EXPIRED)
@@ -39,28 +53,45 @@ class SelfControlAccessibilityService : AccessibilityService() {
         if (screenText.isBlank()) return
 
         val isSetupScreen = lockManager.isSystemPermissionSetupActive()
-        val isProtectedSettingsScreen =
-            BlockPolicy.isProtectedSettingsScreen(packageName, screenText)
+        val isDeviceAdminSettingsScreen =
+            BlockPolicy.isDeviceAdminSettingsScreen(packageName, screenText)
         val isAccessibilityDisableScreen =
             BlockPolicy.isAccessibilityDisableScreen(packageName, screenText)
-        if (isSetupScreen && isProtectedSettingsScreen) return
+        val isDeviceAdminDeactivationScreen =
+            BlockPolicy.isDeviceAdminDeactivationScreen(packageName, screenText)
+        if (isSetupScreen && (isDeviceAdminSettingsScreen || isAccessibilityDisableScreen)) {
+            cancelPendingBlock()
+            return
+        }
 
-        if (isProtectedSettingsScreen) {
-            if (isAccessibilityDisableScreen &&
-                !lockManager.isMasterSessionActive() &&
+        if (isAccessibilityDisableScreen) {
+            cancelPendingBlock()
+            if (!lockManager.isMasterSessionActive() &&
                 !lockManager.isAccessibilityDisableSessionActive()
             ) {
                 launchPinLock(PinLockActivity.MODE_ACCESSIBILITY_DISABLE)
-            } else if (!lockManager.isMasterSessionActive()) {
+            }
+            return
+        }
+
+        if (isDeviceAdminSettingsScreen || isDeviceAdminDeactivationScreen) {
+            cancelPendingBlock()
+            if (!lockManager.isMasterSessionActive()) {
                 launchPinLock(PinLockActivity.MODE_MASTER)
             }
             return
         }
 
-        if (packageName.contains("settings", ignoreCase = true)) return
+        if (packageName.contains("settings", ignoreCase = true)) {
+            cancelPendingBlock()
+            return
+        }
 
-        if (!BlockPolicy.containsBlockedKeyword(screenText, lockManager.getKeywords())) return
-        playNextPrayer()
+        if (BlockPolicy.containsBlockedKeyword(screenText, lockManager.getKeywords())) {
+            schedulePrayerIfStillBlocked(packageName)
+        } else {
+            cancelPendingBlock()
+        }
     }
 
     private fun isSelfControlWindow(
@@ -69,6 +100,44 @@ class SelfControlAccessibilityService : AccessibilityService() {
     ): Boolean =
         eventPackageName == packageName ||
             event.className?.toString()?.startsWith("$packageName.") == true
+
+    private fun schedulePrayerIfStillBlocked(packageName: String) {
+        if (pendingBlockPackage == packageName && pendingBlockAction != null) return
+        cancelPendingBlock()
+
+        val action = Runnable {
+            pendingBlockAction = null
+            pendingBlockPackage = null
+            if (!isRestrictedWordStillVisible(packageName)) return@Runnable
+            playNextPrayer()
+        }
+        pendingBlockPackage = packageName
+        pendingBlockAction = action
+        handler.postDelayed(action, BLOCK_CONFIRMATION_DELAY_MILLIS)
+    }
+
+    private fun isRestrictedWordStillVisible(expectedPackage: String): Boolean {
+        if (!lockManager.isProtectionEnabled() ||
+            expectedPackage == packageName ||
+            expectedPackage.contains("settings", ignoreCase = true)
+        ) return false
+
+        val root = rootInActiveWindow ?: return false
+        if (root.packageName?.toString() != expectedPackage ||
+            root.packageName?.toString() == this.packageName
+        ) return false
+
+        return BlockPolicy.containsBlockedKeyword(
+            extractNodeText(root),
+            lockManager.getKeywords()
+        )
+    }
+
+    private fun cancelPendingBlock() {
+        pendingBlockAction?.let(handler::removeCallbacks)
+        pendingBlockAction = null
+        pendingBlockPackage = null
+    }
 
     private fun playNextPrayer() {
         val now = SystemClock.elapsedRealtime()
@@ -91,6 +160,9 @@ class SelfControlAccessibilityService : AccessibilityService() {
         if (root != null) appendNodeText(root, this)
     }
 
+    private fun extractNodeText(root: AccessibilityNodeInfo): String =
+        buildString { appendNodeText(root, this) }
+
     private fun appendNodeText(node: AccessibilityNodeInfo, output: StringBuilder) {
         node.text?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
         node.contentDescription?.takeIf { it.isNotBlank() }?.let { output.append(it).append(' ') }
@@ -110,15 +182,18 @@ class SelfControlAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
+        cancelPendingBlock()
         if (::alerts.isInitialized) alerts.stop()
     }
 
     override fun onDestroy() {
+        cancelPendingBlock()
         if (::alerts.isInitialized) alerts.stop()
         super.onDestroy()
     }
 
     companion object {
+        private const val BLOCK_CONFIRMATION_DELAY_MILLIS = 4_000L
         private const val BLOCK_DEBOUNCE_MILLIS = 2_500L
         private const val LOCK_LAUNCH_DEBOUNCE_MILLIS = 1_500L
     }

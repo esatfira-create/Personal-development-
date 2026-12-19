@@ -15,28 +15,33 @@ object BlockPolicy {
             .any { keyword -> keyword.isNotBlank() && normalizedText.contains(keyword) }
     }
 
-    fun isProtectedSettingsScreen(packageName: String?, screenText: String): Boolean {
+    fun isDeviceAdminSettingsScreen(packageName: String?, screenText: String): Boolean {
         val settingsPackage = packageName.orEmpty().lowercase()
         if (!settingsPackage.contains("settings")) return false
         val text = screenText.lowercase()
-        return listOf(
-            "accessibility",
-            "device admin",
-            "device administrator",
-            "self control",
-            "apps",
-            "app info",
-            "uninstall",
-            "applications"
-        ).any(text::contains)
+        return text.contains("device admin") || text.contains("device administrator")
     }
 
     fun isAccessibilityDisableScreen(packageName: String?, screenText: String): Boolean {
         val settingsPackage = packageName.orEmpty().lowercase()
         if (!settingsPackage.contains("settings")) return false
         val text = screenText.lowercase()
-        return text.contains("self control") &&
+        val isSelfControlAccessibilityPage = text.contains("self control") &&
             (text.contains("accessibility") || text.contains("downloaded apps") ||
                 text.contains("downloaded services") || text.contains("installed services"))
+        return isSelfControlAccessibilityPage && isDeactivationAction(text)
     }
+
+    fun isDeviceAdminDeactivationScreen(packageName: String?, screenText: String): Boolean {
+        val settingsPackage = packageName.orEmpty().lowercase()
+        if (!settingsPackage.contains("settings")) return false
+        val text = screenText.lowercase()
+        val isDeviceAdminPage =
+            text.contains("device admin") || text.contains("device administrator")
+        return isDeviceAdminPage && isDeactivationAction(text)
+    }
+
+    private fun isDeactivationAction(text: String): Boolean =
+        listOf("turn off", "disable", "deactivate", "deactivate this", "stop")
+            .any(text::contains)
 }
