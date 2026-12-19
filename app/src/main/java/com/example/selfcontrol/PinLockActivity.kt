@@ -1,7 +1,13 @@
 package com.example.selfcontrol
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -11,16 +17,14 @@ import com.google.android.material.button.MaterialButton
 class PinLockActivity : AppCompatActivity() {
     private lateinit var lockManager: LockManager
     private var lockMode: String = MODE_EXPIRED
+    private var keywordToDelete: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pin_lock)
         lockManager = LockManager(this)
-        lockMode = intent.getStringExtra(EXTRA_LOCK_MODE) ?: MODE_EXPIRED
+        configureForIntent(intent)
 
-        findViewById<TextView>(R.id.tvLockSubtitle).setText(
-            if (lockMode == MODE_MASTER) R.string.pin_subtitle_master else R.string.pin_subtitle_expired
-        )
         findViewById<MaterialButton>(R.id.btnUnlockPin).setOnClickListener {
             validateEnteredKey()
         }
@@ -30,6 +34,46 @@ class PinLockActivity : AppCompatActivity() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
             finish()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        configureForIntent(intent)
+    }
+
+    private fun configureForIntent(newIntent: Intent) {
+        lockMode = newIntent.getStringExtra(EXTRA_LOCK_MODE) ?: MODE_EXPIRED
+        keywordToDelete = newIntent.getStringExtra(EXTRA_KEYWORD)
+        findViewById<EditText>(R.id.etPinInput).text?.clear()
+        val subtitle = when (lockMode) {
+            MODE_MASTER -> R.string.pin_subtitle_master
+            MODE_KEYWORD_DELETE -> R.string.pin_subtitle_delete_keyword
+            else -> R.string.pin_subtitle_expired
+        }
+        val subtitleView = findViewById<TextView>(R.id.tvLockSubtitle)
+        val subtitleText = getString(subtitle)
+        val handle = "@infulanceET"
+        val handleStart = subtitleText.indexOf(handle)
+        if (handleStart < 0) {
+            subtitleView.text = subtitleText
+        } else {
+            subtitleView.text = SpannableString(subtitleText).apply {
+                setSpan(object : ClickableSpan() {
+                    override fun onClick(widget: View) {
+                        TelegramSupport.open(this@PinLockActivity)
+                    }
+
+                    override fun updateDrawState(drawState: android.text.TextPaint) {
+                        super.updateDrawState(drawState)
+                        drawState.color = getColor(R.color.primary)
+                        drawState.isUnderlineText = true
+                    }
+                }, handleStart, handleStart + handle.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            subtitleView.movementMethod = LinkMovementMethod.getInstance()
+            subtitleView.highlightColor = Color.TRANSPARENT
         }
     }
 
@@ -43,6 +87,7 @@ class PinLockActivity : AppCompatActivity() {
 
         val accepted = when (lockMode) {
             MODE_MASTER -> lockManager.verifyMasterPin(entered)
+            MODE_KEYWORD_DELETE -> keywordToDelete != null && lockManager.verifyMasterPin(entered)
             else -> lockManager.verifyAndUnlockPlan(entered)
         }
         if (!accepted) {
@@ -54,6 +99,9 @@ class PinLockActivity : AppCompatActivity() {
         if (lockMode == MODE_MASTER) {
             lockManager.grantMasterSession()
             Toast.makeText(this, R.string.msg_master_unlocked, Toast.LENGTH_SHORT).show()
+        } else if (lockMode == MODE_KEYWORD_DELETE) {
+            keywordToDelete?.let(lockManager::removeKeyword)
+            Toast.makeText(this, R.string.msg_keyword_deleted, Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, R.string.msg_key_accepted, Toast.LENGTH_SHORT).show()
         }
@@ -63,7 +111,9 @@ class PinLockActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_LOCK_MODE = "LOCK_MODE"
+        const val EXTRA_KEYWORD = "KEYWORD_TO_DELETE"
         const val MODE_EXPIRED = "EXPIRED"
         const val MODE_MASTER = "MASTER"
+        const val MODE_KEYWORD_DELETE = "KEYWORD_DELETE"
     }
 }

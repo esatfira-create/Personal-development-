@@ -2,6 +2,7 @@ package com.example.selfcontrol
 
 import android.content.Context
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Handler
@@ -21,6 +22,7 @@ enum class AlertSound(val labelResource: Int) {
 class PrayerAlertManager(context: Context) {
     private val appContext = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
+    private var mediaPlayer: MediaPlayer? = null
     private var toneGenerator: ToneGenerator? = null
     private var vibrator: Vibrator? = null
 
@@ -32,29 +34,67 @@ class PrayerAlertManager(context: Context) {
                 return
             }
 
-            val tone = when (sound) {
-                AlertSound.CALM_CHIME -> ToneGenerator.TONE_PROP_ACK
-                AlertSound.SOFT_ADHAN_CUE -> ToneGenerator.TONE_PROP_BEEP
-                AlertSound.FOCUS_BELL -> ToneGenerator.TONE_PROP_PROMPT
-                AlertSound.URGENT_ALERT -> ToneGenerator.TONE_SUP_ERROR
-                AlertSound.SILENT_VIBRATE_ONLY -> return
+            val recording = when (sound) {
+                AlertSound.SOFT_ADHAN_CUE -> R.raw.prayer_1
+                AlertSound.FOCUS_BELL -> R.raw.prayer_2
+                else -> null
             }
-            toneGenerator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70)
-            val duration = if (sound == AlertSound.URGENT_ALERT) 700 else 450
-            val started = toneGenerator?.startTone(tone, duration) == true
-            if (!started) vibrate(longArrayOf(0, 180, 100, 260))
-            handler.postDelayed(::stop, duration.toLong() + 100L)
+
+            if (recording != null && playRecording(recording, sound)) return
+            playFallbackTone(sound)
         } catch (_: RuntimeException) {
-            releaseTone()
-            vibrate(longArrayOf(0, 180, 100, 260))
-            handler.postDelayed(::stop, 700L)
+            releaseMediaPlayer()
+            playFallbackTone(sound)
         }
     }
 
     fun stop() {
         handler.removeCallbacksAndMessages(null)
+        releaseMediaPlayer()
         releaseTone()
         vibrator?.cancel()
+    }
+
+    private fun playRecording(resourceId: Int, fallbackSound: AlertSound): Boolean {
+        val player = MediaPlayer.create(appContext, resourceId) ?: return false
+        mediaPlayer = player
+        player.setOnCompletionListener { completedPlayer ->
+            if (mediaPlayer === completedPlayer) releaseMediaPlayer()
+        }
+        player.setOnErrorListener { failedPlayer, _, _ ->
+            if (mediaPlayer === failedPlayer) {
+                releaseMediaPlayer()
+                playFallbackTone(fallbackSound)
+            }
+            true
+        }
+        return try {
+            player.start()
+            true
+        } catch (_: RuntimeException) {
+            releaseMediaPlayer()
+            false
+        }
+    }
+
+    private fun playFallbackTone(sound: AlertSound) {
+        val tone = when (sound) {
+            AlertSound.CALM_CHIME,
+            AlertSound.SOFT_ADHAN_CUE -> ToneGenerator.TONE_PROP_ACK
+            AlertSound.FOCUS_BELL -> ToneGenerator.TONE_PROP_PROMPT
+            AlertSound.URGENT_ALERT -> ToneGenerator.TONE_SUP_ERROR
+            AlertSound.SILENT_VIBRATE_ONLY -> return
+        }
+        val duration = if (sound == AlertSound.URGENT_ALERT) 700 else 450
+        try {
+            toneGenerator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70)
+            val started = toneGenerator?.startTone(tone, duration) == true
+            if (!started) vibrate(longArrayOf(0, 180, 100, 260))
+        } catch (_: RuntimeException) {
+            releaseTone()
+            vibrate(longArrayOf(0, 180, 100, 260))
+        }
+        handler.postDelayed(::stop, duration.toLong() + 100L)
     }
 
     private fun vibrate(pattern: LongArray) {
@@ -76,12 +116,42 @@ class PrayerAlertManager(context: Context) {
 
     private fun releaseTone() {
         try {
-            toneGenerator?.stopTone()
-            toneGenerator?.release()
+            toneGenerator?.let { tone ->
+                try {
+                    tone.stopTone()
+                } finally {
+                    tone.release()
+                }
+            }
         } catch (_: RuntimeException) {
             // ToneGenerator may already have released its native audio resources.
         } finally {
             toneGenerator = null
         }
+    }
+
+    private fun releaseMediaPlayer() {
+        mediaPlayer?.let { player ->
+            try {
+                player.setOnCompletionListener(null)
+                player.setOnErrorListener(null)
+                if (player.isPlaying) {
+                    try {
+                        player.stop()
+                    } catch (_: RuntimeException) {
+                        // Release the player even if playback has already stopped.
+                    }
+                }
+            } catch (_: RuntimeException) {
+                // The player may already be in an invalid state.
+            } finally {
+                try {
+                    player.release()
+                } catch (_: RuntimeException) {
+                    // The player may already have released its native audio resources.
+                }
+            }
+        }
+        mediaPlayer = null
     }
 }

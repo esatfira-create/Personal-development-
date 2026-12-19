@@ -24,11 +24,19 @@ Gradle wrapper is present, the workflow uses its provisioned Gradle 8.9 installa
    and content changes, and never reads Self Control's own screens.
 3. Optionally enable Device Admin from the permission card. Android requires the user to approve
    this setting; Device Admin does not make an app impossible for the device owner to uninstall.
-4. Select an alert profile and add or remove custom keywords. The built-in blocked phrases are
-   `nsfw`, `porn`, `xxx`, `onlyfans`, and `adult video`.
+4. Select an alert profile and add custom keywords. **Soft Adhan Cue** plays
+   `prayer_1.mp3`, and **Focus Bell** plays `prayer_2.mp3`; the other profiles use generated
+   offline tones or vibration. Removing a custom keyword requires the master PIN. The built-in
+   blocked phrases are `nsfw`, `porn`, `xxx`, `onlyfans`, and `adult video`.
 5. To leave protected Settings screens, enter the master PIN. The authorization expires after
    five minutes.
 
-The master PIN is `4829`. Offline subscription keys accepted by this build are `SC-PRO-2026`
-and `INFULACERET-VIP`. These values are checked locally and are not sent to a server. Contact
-support at **@infulanceET**.
+The master PIN is `4829`. The trial and subscription-key entry are shown in the app; after the
+seven-day trial expires, the plan status changes to locked and prompts for a subscription key.
+Offline subscription keys accepted by this build are `SC-PRO-2026` and `INFULACERET-VIP`. These
+values are checked locally and are not sent to a server. Tap **@infulanceET** in the app to open
+the Telegram chat.
+
+Android requires explicit user approval to enable an Accessibility Service. The app button opens
+Self Control's service page directly on supported Android versions and falls back to Accessibility
+Settings otherwise; Android does not allow an ordinary app to silently switch this permission on.

@@ -29,7 +29,7 @@ class MainActivity : AppCompatActivity() {
         lockManager = LockManager(this)
 
         findViewById<MaterialButton>(R.id.btnAccessibility).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            openAccessibilitySettings()
         }
         findViewById<MaterialButton>(R.id.btnDeviceAdmin).setOnClickListener {
             requestDeviceAdmin()
@@ -41,6 +41,9 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnAddKeyword).setOnClickListener {
             addKeyword()
+        }
+        findViewById<TextView>(R.id.tvContactHandle).setOnClickListener {
+            TelegramSupport.open(this)
         }
         configureSoundPicker()
     }
@@ -97,6 +100,26 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun openAccessibilitySettings() {
+        val serviceComponent = ComponentName(this, SelfControlAccessibilityService::class.java)
+        val serviceDetailsIntent = Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS).apply {
+            putExtra(Settings.EXTRA_ACCESSIBILITY_SERVICE_COMPONENT_NAME, serviceComponent)
+        }
+        try {
+            if (serviceDetailsIntent.resolveActivity(packageManager) != null) {
+                startActivity(serviceDetailsIntent)
+            } else {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        } catch (_: android.content.ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            } catch (_: android.content.ActivityNotFoundException) {
+                Toast.makeText(this, R.string.msg_accessibility_settings_unavailable, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     private fun addKeyword() {
         val field = findViewById<EditText>(R.id.etKeyword)
         val word = field.text?.toString()?.trim().orEmpty()
@@ -134,6 +157,13 @@ class MainActivity : AppCompatActivity() {
                 trialInfo.setText(R.string.trial_info_remaining)
             }
         }
+        findViewById<MaterialButton>(R.id.btnUnlockScreen).setText(
+            if (lockManager.isFreePlanExpired() && !lockManager.isSubscriptionActive()) {
+                R.string.btn_enter_subscription
+            } else {
+                R.string.btn_open_unlock
+            }
+        )
 
         findViewById<TextView>(R.id.tvAccessibilityStatus).setText(
             if (isAccessibilityServiceEnabled()) {
@@ -157,9 +187,10 @@ class MainActivity : AppCompatActivity() {
                 text = keyword
                 isCloseIconVisible = true
                 setOnCloseIconClickListener {
-                    lockManager.removeKeyword(keyword)
-                    Toast.makeText(this@MainActivity, R.string.msg_keyword_deleted, Toast.LENGTH_SHORT).show()
-                    refreshKeywords()
+                    startActivity(Intent(this@MainActivity, PinLockActivity::class.java).apply {
+                        putExtra(PinLockActivity.EXTRA_LOCK_MODE, PinLockActivity.MODE_KEYWORD_DELETE)
+                        putExtra(PinLockActivity.EXTRA_KEYWORD, keyword)
+                    })
                 }
             }
             group.addView(chip)
