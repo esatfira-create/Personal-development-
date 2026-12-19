@@ -27,11 +27,11 @@ Gradle wrapper is present, the workflow uses its provisioned Gradle 8.9 installa
    content changes, and never reads Self Control's own screens.
 3. Optionally enable Device Admin from the permission card. Android requires the user to approve
    this setting; Device Admin does not make an app impossible for the device owner to uninstall.
-4. Select an alert profile and add custom keywords. When a blocked phrase is found anywhere in
-   another app's visible screen, Self Control plays the selected alert and sends Android's Back
-   action instead of redirecting to Home. **Soft Adhan Cue** plays
-   `prayer_1.mp3`, and **Focus Bell** plays `prayer_2.mp3`; the other profiles use generated
-   offline tones or vibration. Removing a custom keyword requires the master PIN. The built-in
+4. Select **Random Prayer Sound** or **Mute**, and add custom keywords. Random Prayer Sound
+   randomly plays the bundled `prayer_1.mp3` or `prayer_2.mp3`. When a blocked phrase is found
+   anywhere in another app's visible screen, Self Control plays the selected alert and sends
+   Android's Back action instead of redirecting to Home. Restricted phrases are ignored inside
+   Self Control. Removing a custom keyword requires the master PIN. The built-in
    blocked phrases are `nsfw`, `porn`, `xxx`, `onlyfans`, and `adult video`.
 5. To leave protected Settings screens, enter the master PIN. The authorization expires after
    five minutes.
@@ -42,6 +42,10 @@ The free-plan text is hidden until the final two days, including the sixth day. 
 the app schedules a local notification with a Telegram **Subscribe** action.
 Notification permission is requested once on Android 13 and later; Android may prevent delivery
 if notifications are denied or disabled.
+
+Once Accessibility or Device Admin is enabled, its controls are hidden. Use **Unlock permission
+controls** and enter the master PIN to show them again. Device Admin can be removed from inside
+the app after unlocking; Accessibility must still be switched off in Android Settings.
 Offline subscription keys accepted by this build are `SC-PRO-2026` and `INFULACERET-VIP`. These
 values are checked locally and are not sent to a server. Tap **@infulanceET** in the app to open
 the Telegram chat.

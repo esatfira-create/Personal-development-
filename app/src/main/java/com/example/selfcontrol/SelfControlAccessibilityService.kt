@@ -39,6 +39,7 @@ class SelfControlAccessibilityService : AccessibilityService() {
             BlockPolicy.isAccessibilityDisableScreen(packageName, screenText)
         if (!isSetupScreen &&
             isAccessibilityDisableScreen &&
+            !lockManager.isMasterSessionActive() &&
             !lockManager.isAccessibilityDisableSessionActive()
         ) {
             launchPinLock(PinLockActivity.MODE_ACCESSIBILITY_DISABLE)

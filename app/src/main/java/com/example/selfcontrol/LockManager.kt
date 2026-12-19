@@ -112,8 +112,8 @@ class LockManager(context: Context) {
     }
 
     fun getSelectedSound(): AlertSound {
-        val saved = prefs.getString(KEY_SELECTED_SOUND, AlertSound.CALM_CHIME.name)
-        return AlertSound.entries.firstOrNull { it.name == saved } ?: AlertSound.CALM_CHIME
+        val saved = prefs.getString(KEY_SELECTED_SOUND, AlertSound.RANDOM_PRAYER.name)
+        return AlertSound.entries.firstOrNull { it.name == saved } ?: AlertSound.RANDOM_PRAYER
     }
 
     fun setSelectedSound(sound: AlertSound) {

@@ -51,6 +51,7 @@ class PinLockActivity : AppCompatActivity() {
             MODE_MASTER -> R.string.pin_subtitle_master
             MODE_KEYWORD_DELETE -> R.string.pin_subtitle_delete_keyword
             MODE_ACCESSIBILITY_DISABLE -> R.string.pin_subtitle_disable_accessibility
+            MODE_MANAGE_PERMISSIONS -> R.string.pin_subtitle_manage_permissions
             else -> R.string.pin_subtitle_expired
         }
         val subtitleView = findViewById<TextView>(R.id.tvLockSubtitle)
@@ -90,6 +91,7 @@ class PinLockActivity : AppCompatActivity() {
             MODE_MASTER -> lockManager.verifyMasterPin(entered)
             MODE_KEYWORD_DELETE -> keywordToDelete != null && lockManager.verifyMasterPin(entered)
             MODE_ACCESSIBILITY_DISABLE -> lockManager.verifyMasterPin(entered)
+            MODE_MANAGE_PERMISSIONS -> lockManager.verifyMasterPin(entered)
             else -> lockManager.verifyAndUnlockPlan(entered)
         }
         if (!accepted) {
@@ -101,6 +103,9 @@ class PinLockActivity : AppCompatActivity() {
         if (lockMode == MODE_MASTER) {
             lockManager.grantMasterSession()
             Toast.makeText(this, R.string.msg_master_unlocked, Toast.LENGTH_SHORT).show()
+        } else if (lockMode == MODE_MANAGE_PERMISSIONS) {
+            lockManager.grantMasterSession()
+            Toast.makeText(this, R.string.msg_permissions_unlocked, Toast.LENGTH_SHORT).show()
         } else if (lockMode == MODE_KEYWORD_DELETE) {
             keywordToDelete?.let(lockManager::removeKeyword)
             Toast.makeText(this, R.string.msg_keyword_deleted, Toast.LENGTH_SHORT).show()
@@ -121,5 +126,6 @@ class PinLockActivity : AppCompatActivity() {
         const val MODE_MASTER = "MASTER"
         const val MODE_KEYWORD_DELETE = "KEYWORD_DELETE"
         const val MODE_ACCESSIBILITY_DISABLE = "ACCESSIBILITY_DISABLE"
+        const val MODE_MANAGE_PERMISSIONS = "MANAGE_PERMISSIONS"
     }
 }

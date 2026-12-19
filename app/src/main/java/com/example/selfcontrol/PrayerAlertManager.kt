@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.ToneGenerator
-import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -13,11 +12,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 enum class AlertSound(val labelResource: Int) {
-    CALM_CHIME(R.string.sound_calm_chime),
-    SOFT_ADHAN_CUE(R.string.sound_soft_adhan),
-    FOCUS_BELL(R.string.sound_focus_bell),
-    URGENT_ALERT(R.string.sound_urgent),
-    SILENT_VIBRATE_ONLY(R.string.sound_silent)
+    RANDOM_PRAYER(R.string.sound_random_prayer),
+    MUTED(R.string.sound_muted)
 }
 
 class PrayerAlertManager(context: Context) {
@@ -30,22 +26,15 @@ class PrayerAlertManager(context: Context) {
     fun play(sound: AlertSound) {
         stop()
         try {
-            if (sound == AlertSound.SILENT_VIBRATE_ONLY) {
-                vibrate(longArrayOf(0, 180, 100, 260))
+            if (sound == AlertSound.MUTED) {
                 return
             }
 
-            val recording = when (sound) {
-                AlertSound.SOFT_ADHAN_CUE -> R.raw.prayer_1
-                AlertSound.FOCUS_BELL -> R.raw.prayer_2
-                else -> null
-            }
-
-            if (recording != null && playRecording(recording, sound)) return
-            playFallbackTone(sound)
+            val recording = listOf(R.raw.prayer_1, R.raw.prayer_2).random()
+            if (!playRecording(recording)) playFallbackTone()
         } catch (_: RuntimeException) {
             releaseMediaPlayer()
-            playFallbackTone(sound)
+            playFallbackTone()
         }
     }
 
@@ -56,14 +45,8 @@ class PrayerAlertManager(context: Context) {
         vibrator?.cancel()
     }
 
-    private fun playRecording(resourceId: Int, fallbackSound: AlertSound): Boolean {
+    private fun playRecording(resourceId: Int): Boolean {
         val player = MediaPlayer.create(appContext, resourceId) ?: return false
-        player.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build()
-        )
         mediaPlayer = player
         player.setOnCompletionListener { completedPlayer ->
             if (mediaPlayer === completedPlayer) releaseMediaPlayer()
@@ -71,7 +54,7 @@ class PrayerAlertManager(context: Context) {
         player.setOnErrorListener { failedPlayer, _, _ ->
             if (mediaPlayer === failedPlayer) {
                 releaseMediaPlayer()
-                playFallbackTone(fallbackSound)
+                playFallbackTone()
             }
             true
         }
@@ -84,18 +67,11 @@ class PrayerAlertManager(context: Context) {
         }
     }
 
-    private fun playFallbackTone(sound: AlertSound) {
-        val tone = when (sound) {
-            AlertSound.CALM_CHIME,
-            AlertSound.SOFT_ADHAN_CUE -> ToneGenerator.TONE_PROP_ACK
-            AlertSound.FOCUS_BELL -> ToneGenerator.TONE_PROP_PROMPT
-            AlertSound.URGENT_ALERT -> ToneGenerator.TONE_SUP_ERROR
-            AlertSound.SILENT_VIBRATE_ONLY -> return
-        }
-        val duration = if (sound == AlertSound.URGENT_ALERT) 700 else 450
+    private fun playFallbackTone() {
+        val duration = 450
         try {
             toneGenerator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70)
-            val started = toneGenerator?.startTone(tone, duration) == true
+            val started = toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, duration) == true
             if (!started) vibrate(longArrayOf(0, 180, 100, 260))
         } catch (_: RuntimeException) {
             releaseTone()

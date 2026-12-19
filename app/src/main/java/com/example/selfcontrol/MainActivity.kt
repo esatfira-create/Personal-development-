@@ -17,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
@@ -32,6 +33,9 @@ class MainActivity : AppCompatActivity() {
     ) {
         TrialReminderScheduler.ensureScheduled(this)
     }
+    private val permissionManagerResult = registerForActivityResult(StartActivityForResult()) {
+        refreshUi()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +49,11 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnDeviceAdmin).setOnClickListener {
             requestDeviceAdmin()
+        }
+        findViewById<MaterialButton>(R.id.btnManagePermissions).setOnClickListener {
+            permissionManagerResult.launch(Intent(this, PinLockActivity::class.java).apply {
+                putExtra(PinLockActivity.EXTRA_LOCK_MODE, PinLockActivity.MODE_MANAGE_PERMISSIONS)
+            })
         }
         findViewById<MaterialButton>(R.id.btnUnlockScreen).setOnClickListener {
             startActivity(Intent(this, PinLockActivity::class.java).apply {
@@ -108,7 +117,12 @@ class MainActivity : AppCompatActivity() {
         val adminComponent = ComponentName(this, SelfControlDeviceAdminReceiver::class.java)
         val policyManager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         if (policyManager.isAdminActive(adminComponent)) {
-            Toast.makeText(this, R.string.msg_admin_enabled, Toast.LENGTH_SHORT).show()
+            if (!lockManager.isMasterSessionActive()) {
+                requestPermissionManagementPin()
+                return
+            }
+            policyManager.removeActiveAdmin(adminComponent)
+            refreshUi()
             return
         }
         lockManager.beginSystemPermissionSetup()
@@ -130,21 +144,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openAccessibilitySettings() {
-        val serviceComponent = ComponentName(this, SelfControlAccessibilityService::class.java)
-        val serviceDetailsIntent = Intent(ACCESSIBILITY_DETAILS_SETTINGS_ACTION).apply {
-            putExtra(ACCESSIBILITY_SERVICE_COMPONENT_EXTRA, serviceComponent)
+        val accessibilityEnabled = isAccessibilityServiceEnabled()
+        if (accessibilityEnabled && !lockManager.isMasterSessionActive()) {
+            requestPermissionManagementPin()
+            return
         }
-        lockManager.beginSystemPermissionSetup()
-        try {
-            startActivity(serviceDetailsIntent)
-        } catch (_: android.content.ActivityNotFoundException) {
-            startGenericAccessibilitySettings()
-        } catch (_: SecurityException) {
-            startGenericAccessibilitySettings()
-        }
-    }
-
-    private fun startGenericAccessibilitySettings() {
+        if (!accessibilityEnabled) lockManager.beginSystemPermissionSetup()
         try {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         } catch (_: android.content.ActivityNotFoundException) {
@@ -163,6 +168,12 @@ class MainActivity : AppCompatActivity() {
         if (lockManager.hasRequestedNotificationPermission()) return
         lockManager.markNotificationPermissionRequested()
         notificationPermissionRequest.launch(permission)
+    }
+
+    private fun requestPermissionManagementPin() {
+        permissionManagerResult.launch(Intent(this, PinLockActivity::class.java).apply {
+            putExtra(PinLockActivity.EXTRA_LOCK_MODE, PinLockActivity.MODE_MANAGE_PERMISSIONS)
+        })
     }
 
     private fun addKeyword() {
@@ -220,16 +231,35 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        val accessibilityEnabled = isAccessibilityServiceEnabled()
+        val adminEnabled = isDeviceAdminEnabled()
+        val permissionControlsUnlocked = lockManager.isMasterSessionActive()
+        findViewById<View>(R.id.accessibilityControls).visibility =
+            if (!accessibilityEnabled || permissionControlsUnlocked) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.adminControls).visibility =
+            if (!adminEnabled || permissionControlsUnlocked) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.tvAccessibilityStatus).setText(
-            if (isAccessibilityServiceEnabled()) {
-                R.string.accessibility_status_on
-            } else {
-                R.string.accessibility_status_off
-            }
+            if (accessibilityEnabled) R.string.permission_accessibility_enabled
+            else R.string.permission_accessibility_disabled
+        )
+        findViewById<MaterialButton>(R.id.btnAccessibility).setText(
+            if (accessibilityEnabled) R.string.btn_turn_off_accessibility
+            else R.string.btn_turn_on_accessibility
         )
         findViewById<TextView>(R.id.tvAdminStatus).setText(
-            if (isDeviceAdminEnabled()) R.string.admin_status_on else R.string.admin_status_off
+            if (adminEnabled) R.string.permission_admin_enabled
+            else R.string.permission_admin_disabled
         )
+        findViewById<MaterialButton>(R.id.btnDeviceAdmin).setText(
+            if (adminEnabled) R.string.btn_turn_off_device_admin
+            else R.string.btn_turn_on_device_admin
+        )
+        findViewById<MaterialButton>(R.id.btnManagePermissions).visibility =
+            if ((accessibilityEnabled || adminEnabled) && !permissionControlsUnlocked) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
         refreshKeywords()
         if (::soundSpinner.isInitialized) selectSavedSound()
     }
@@ -279,10 +309,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val ACCESSIBILITY_DETAILS_SETTINGS_ACTION =
-            "android.settings.ACCESSIBILITY_DETAILS_SETTINGS"
-        private const val ACCESSIBILITY_SERVICE_COMPONENT_EXTRA =
-            "android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME"
         private const val MAX_KEYWORD_LENGTH = 48
     }
 }
