@@ -1,39 +1,26 @@
-package com.example.lckblocker
+package com.example.selfcontrol
 
 object BlockPolicy {
 
-    private val blockedKeywords = listOf(
+    private val defaultBlockedKeywords = listOf(
+        "nsfw",
         "porn",
         "xxx",
-        "xnxx",
-        "xvideos",
-        "sex",
-        "nsfw",
-        "18+",
-        "erotic"
+        "onlyfans",
+        "adult video"
     )
 
-    private val protectedSettingKeywords = listOf(
-        "device admin",
-        "device administrators",
-        "accessibility",
-        "app info",
-        "application info",
-        "uninstall",
-        "lckblocker"
-    )
-
-    fun containsBlockedKeyword(text: String?): Boolean {
-        if (text.isNullOrBlank()) return false
-        val normalized = text.lowercase()
-        return blockedKeywords.any { normalized.contains(it) }
+    fun containsBlockedKeyword(text: String): Boolean {
+        val lower = text.lowercase()
+        return defaultBlockedKeywords.any { lower.contains(it) }
     }
 
-    fun isProtectedSettingsScreen(packageName: String?, screenText: String?): Boolean {
-        val pkg = packageName?.lowercase().orEmpty()
-        val text = screenText?.lowercase().orEmpty()
-        val isSettingsPackage = pkg.contains("settings") || pkg.contains("packageinstaller")
-        if (!isSettingsPackage && text.isBlank()) return false
-        return protectedSettingKeywords.any { text.contains(it) }
+    fun isProtectedSettingsScreen(packageName: String?, screenText: String): Boolean {
+        if (packageName != "com.android.settings") return false
+        val lower = screenText.lowercase()
+        return lower.contains("accessibility") ||
+            lower.contains("device admin") ||
+            lower.contains("self control") ||
+            lower.contains("apps")
     }
 }
