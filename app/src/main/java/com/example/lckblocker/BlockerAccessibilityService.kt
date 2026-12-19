@@ -1,11 +1,11 @@
-package com.example.lckblocker
+package com.example.selfcontrol
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
-class BlockerAccessibilityService : AccessibilityService() {
+class SelfControlAccessibilityService : AccessibilityService() {
 
     private lateinit var prayerAlertManager: PrayerAlertManager
     private lateinit var lockManager: LockManager
@@ -19,35 +19,31 @@ class BlockerAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        if (!::prayerAlertManager.isInitialized) {
-            prayerAlertManager = PrayerAlertManager(this)
-        }
-        if (!::lockManager.isInitialized) {
-            lockManager = LockManager(this)
-        }
+        if (!::prayerAlertManager.isInitialized) prayerAlertManager = PrayerAlertManager(this)
+        if (!::lockManager.isInitialized) lockManager = LockManager(this)
 
         val packageName = event.packageName?.toString()
         if (packageName == this.packageName) return
 
-        // የነጻ ጊዜ ካለቀ ወይም ጥበቃው በMaster Key ከጠፋ አይከልክልም
-        if (!lockManager.isProtectionEnabled() || lockManager.isFreePlanExpired()) return
+        if (lockManager.isFreePlanExpired()) {
+            openPinLockScreen("EXPIRED")
+            return
+        }
 
-        val collectedText = extractScreenText(rootInActiveWindow, event)
-        if (collectedText.isBlank()) return
+        if (!lockManager.isProtectionEnabled()) return
 
-        // የተጠበቀ የSettings ገጽ ከተከፈተ Master Key ይጠይቃል
-        if (BlockPolicy.isProtectedSettingsScreen(packageName, collectedText)) {
+        val screenText = extractScreenText(rootInActiveWindow, event)
+        if (screenText.isBlank()) return
+
+        if (BlockPolicy.isProtectedSettingsScreen(packageName, screenText)) {
             openPinLockScreen("MASTER")
             return
         }
 
-        // ከBlockPolicy ወይም ተጠቃሚው ከUI የጨመረው ቃል ካለ ይፈትሻል
-        val lowerText = collectedText.lowercase()
-        val hasUserKeyword = lockManager.getKeywords().any { word ->
-            word.isNotBlank() && lowerText.contains(word)
-        }
+        val lowerText = screenText.lowercase()
+        val hasCustomWord = lockManager.getKeywords().any { it.isNotBlank() && lowerText.contains(it) }
 
-        if (BlockPolicy.containsBlockedKeyword(collectedText) || hasUserKeyword) {
+        if (BlockPolicy.containsBlockedKeyword(screenText) || hasCustomWord) {
             val now = System.currentTimeMillis()
             if (now - lastTriggerTime > 2500L) {
                 lastTriggerTime = now
@@ -59,26 +55,14 @@ class BlockerAccessibilityService : AccessibilityService() {
 
     private fun extractScreenText(root: AccessibilityNodeInfo?, event: AccessibilityEvent): String {
         val sb = StringBuilder()
-
-        event.text?.forEach { charSeq ->
-            if (!charSeq.isNullOrBlank()) {
-                sb.append(charSeq).append(' ')
-            }
-        }
-
-        if (root != null) {
-            collectNodeText(root, sb)
-        }
+        event.text?.forEach { if (!it.isNullOrBlank()) sb.append(it).append(' ') }
+        if (root != null) collectNodeText(root, sb)
         return sb.toString()
     }
 
     private fun collectNodeText(node: AccessibilityNodeInfo, sb: StringBuilder) {
-        node.text?.let {
-            if (it.isNotBlank()) sb.append(it).append(' ')
-        }
-        node.contentDescription?.let {
-            if (it.isNotBlank()) sb.append(it).append(' ')
-        }
+        node.text?.let { if (it.isNotBlank()) sb.append(it).append(' ') }
+        node.contentDescription?.let { if (it.isNotBlank()) sb.append(it).append(' ') }
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             collectNodeText(child, sb)
@@ -88,7 +72,11 @@ class BlockerAccessibilityService : AccessibilityService() {
     private fun openPinLockScreen(mode: String) {
         val intent = Intent(this, PinLockActivity::class.java).apply {
             putExtra("LOCK_MODE", mode)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
         }
         startActivity(intent)
     }
@@ -102,16 +90,11 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        if (::prayerAlertManager.isInitialized) {
-            prayerAlertManager.stopPrayer()
-        }
+        if (::prayerAlertManager.isInitialized) prayerAlertManager.stopPrayer()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        if (::prayerAlertManager.isInitialized) {
-            prayerAlertManager.stopPrayer()
-        }
+        if (::prayerAlertManager.isInitialized) prayerAlertManager.stopPrayer()
     }
 }
-
