@@ -6,7 +6,6 @@
     <string name="status_trial">Trial Days Left: %1$d</string>
     <string name="status_locked">Locked — unlock required</string>
     <string name="trial_info_active">Your offline subscription key is active on this device.</string>
-    <string name="trial_info_remaining">Your 7-day offline trial is active on this device.</string>
     <string name="trial_info_expired">Your 7-day free plan has ended. Your plan is now locked. Enter an offline subscription key below to unlock it.</string>
     <string name="permissions_title">Protection permissions</string>
     <string name="accessibility_status_on">Accessibility monitoring is enabled.</string>
@@ -20,6 +19,7 @@
     <string name="msg_admin_enabled">Device Admin protection enabled.</string>
     <string name="msg_admin_disabled">Device Admin protection disabled.</string>
     <string name="msg_admin_desc">Self Control can request device lock. Device Admin does not prevent an owner from disabling the administrator or uninstalling the app.</string>
+    <string name="msg_admin_settings_unavailable">This phone could not open Device Admin settings.</string>
     <string name="msg_admin_disable_warning">Disabling Device Admin reduces Self Control protection. Android still allows the device owner to disable admin or uninstall this app.</string>
     <string name="sound_title">Alert sound</string>
     <string name="sound_description">Choose the offline alert used when a blocked keyword is detected.</string>
@@ -51,4 +51,12 @@
     <string name="msg_wrong_key">That PIN or key is not valid for this screen.</string>
     <string name="msg_master_unlocked">Settings access allowed for five minutes.</string>
     <string name="accessibility_description">Self Control blocks configured keywords and intercepts protected Settings screens on this device.</string>
+    <string name="trial_reminder_title">Self Control</string>
+    <string name="trial_reminder_channel">Free plan reminder</string>
+    <string name="trial_reminder_message">ነፃ Plan አልቋል ድጋሜ በዚህ መጥፎ ድርጊት ላለመውደቅ አንዴ ብቻ subscribe አርገው ይጠቀሙ</string>
+    <string name="trial_reminder_subscribe">Subscribe</string>
+    <plurals name="trial_days_remaining">
+        <item quantity="one">Free plan: %1$d day left on this device.</item>
+        <item quantity="other">Free plan: %1$d days left on this device.</item>
+    </plurals>
 </resources>

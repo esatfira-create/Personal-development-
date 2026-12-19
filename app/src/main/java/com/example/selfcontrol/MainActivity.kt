@@ -5,6 +5,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
@@ -14,6 +15,8 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -22,11 +25,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lockManager: LockManager
     private lateinit var soundSpinner: Spinner
     private var updatingSoundSelection = false
+    private val notificationPermissionRequest = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        TrialReminderScheduler.ensureScheduled(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         lockManager = LockManager(this)
+        TrialReminderScheduler.ensureScheduled(this)
+        requestNotificationPermissionIfNeeded()
 
         findViewById<MaterialButton>(R.id.btnAccessibility).setOnClickListener {
             openAccessibilitySettings()
@@ -50,6 +60,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isAccessibilityServiceEnabled() || isDeviceAdminEnabled()) {
+            lockManager.clearSystemPermissionSetup()
+        }
+        TrialReminderScheduler.ensureScheduled(this)
         refreshUi()
     }
 
@@ -91,13 +105,22 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.msg_admin_enabled, Toast.LENGTH_SHORT).show()
             return
         }
-        startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
-            putExtra(
-                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                getString(R.string.msg_admin_desc)
-            )
-        })
+        lockManager.beginSystemPermissionSetup()
+        try {
+            startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
+                putExtra(
+                    DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                    getString(R.string.msg_admin_desc)
+                )
+            })
+        } catch (_: android.content.ActivityNotFoundException) {
+            lockManager.clearSystemPermissionSetup()
+            Toast.makeText(this, R.string.msg_admin_settings_unavailable, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            lockManager.clearSystemPermissionSetup()
+            Toast.makeText(this, R.string.msg_admin_settings_unavailable, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun openAccessibilitySettings() {
@@ -105,19 +128,35 @@ class MainActivity : AppCompatActivity() {
         val serviceDetailsIntent = Intent(ACCESSIBILITY_DETAILS_SETTINGS_ACTION).apply {
             putExtra(ACCESSIBILITY_SERVICE_COMPONENT_EXTRA, serviceComponent)
         }
+        lockManager.beginSystemPermissionSetup()
         try {
-            if (serviceDetailsIntent.resolveActivity(packageManager) != null) {
-                startActivity(serviceDetailsIntent)
-            } else {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
+            startActivity(serviceDetailsIntent)
         } catch (_: android.content.ActivityNotFoundException) {
-            try {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (_: android.content.ActivityNotFoundException) {
-                Toast.makeText(this, R.string.msg_accessibility_settings_unavailable, Toast.LENGTH_LONG).show()
-            }
+            startGenericAccessibilitySettings()
+        } catch (_: SecurityException) {
+            startGenericAccessibilitySettings()
         }
+    }
+
+    private fun startGenericAccessibilitySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (_: android.content.ActivityNotFoundException) {
+            lockManager.clearSystemPermissionSetup()
+            Toast.makeText(this, R.string.msg_accessibility_settings_unavailable, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            lockManager.clearSystemPermissionSetup()
+            Toast.makeText(this, R.string.msg_accessibility_settings_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val permission = android.Manifest.permission.POST_NOTIFICATIONS
+        if (ContextCompat.checkSelfPermission(this, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        if (lockManager.hasRequestedNotificationPermission()) return
+        lockManager.markNotificationPermissionRequested()
+        notificationPermissionRequest.launch(permission)
     }
 
     private fun addKeyword() {
@@ -154,7 +193,12 @@ class MainActivity : AppCompatActivity() {
             }
             else -> {
                 status.text = getString(R.string.status_trial, lockManager.remainingTrialDays())
-                trialInfo.setText(R.string.trial_info_remaining)
+                val daysLeft = lockManager.remainingTrialDays().toInt()
+                trialInfo.text = resources.getQuantityString(
+                    R.plurals.trial_days_remaining,
+                    daysLeft,
+                    daysLeft
+                )
             }
         }
         findViewById<MaterialButton>(R.id.btnUnlockScreen).setText(

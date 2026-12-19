@@ -35,6 +35,7 @@ class SelfControlAccessibilityService : AccessibilityService() {
         if (screenText.isBlank()) return
 
         if (!lockManager.isMasterSessionActive() &&
+            !lockManager.isSystemPermissionSetupActive() &&
             BlockPolicy.isProtectedSettingsScreen(packageName, screenText)
         ) {
             launchPinLock(PinLockActivity.MODE_MASTER)
@@ -46,8 +47,8 @@ class SelfControlAccessibilityService : AccessibilityService() {
         if (now - lastBlockTime < BLOCK_DEBOUNCE_MILLIS) return
 
         lastBlockTime = now
+        performGlobalAction(GLOBAL_ACTION_BACK)
         alerts.play(lockManager.getSelectedSound())
-        goHomeScreen()
     }
 
     private fun extractScreenText(
@@ -75,13 +76,6 @@ class SelfControlAccessibilityService : AccessibilityService() {
         startActivity(Intent(this, PinLockActivity::class.java).apply {
             putExtra(PinLockActivity.EXTRA_LOCK_MODE, mode)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        })
-    }
-
-    private fun goHomeScreen() {
-        startActivity(Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_HOME)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         })
     }
 

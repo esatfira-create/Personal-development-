@@ -31,6 +31,37 @@ class LockManager(context: Context) {
 
     fun isFreePlanExpired(): Boolean = !isSubscriptionActive() && remainingTrialDays() == 0L
 
+    fun trialEndsAtMillis(): Long {
+        val firstRun = prefs.getLong(KEY_FIRST_RUN, System.currentTimeMillis())
+        return firstRun + TimeUnit.DAYS.toMillis(TRIAL_DAYS)
+    }
+
+    fun isTrialReminderSent(): Boolean = prefs.getBoolean(KEY_TRIAL_REMINDER_SENT, false)
+
+    fun markTrialReminderSent() {
+        prefs.edit().putBoolean(KEY_TRIAL_REMINDER_SENT, true).apply()
+    }
+
+    fun hasRequestedNotificationPermission(): Boolean =
+        prefs.getBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED, false)
+
+    fun markNotificationPermissionRequested() {
+        prefs.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED, true).apply()
+    }
+
+    fun beginSystemPermissionSetup() {
+        prefs.edit()
+            .putLong(KEY_PERMISSION_SETUP_UNTIL, System.currentTimeMillis() + PERMISSION_SETUP_MILLIS)
+            .apply()
+    }
+
+    fun clearSystemPermissionSetup() {
+        prefs.edit().remove(KEY_PERMISSION_SETUP_UNTIL).apply()
+    }
+
+    fun isSystemPermissionSetupActive(): Boolean =
+        System.currentTimeMillis() < prefs.getLong(KEY_PERMISSION_SETUP_UNTIL, 0L)
+
     fun verifyMasterPin(input: String): Boolean = input.trim() == MASTER_PIN
 
     fun verifyAndUnlockPlan(input: String): Boolean {
@@ -88,8 +119,12 @@ class LockManager(context: Context) {
         private const val KEYWORDS = "user_keywords"
         private const val KEY_SELECTED_SOUND = "selected_sound"
         private const val KEY_MASTER_SESSION_UNTIL = "master_session_until"
+        private const val KEY_TRIAL_REMINDER_SENT = "trial_reminder_sent"
+        private const val KEY_NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
+        private const val KEY_PERMISSION_SETUP_UNTIL = "permission_setup_until"
         private const val TRIAL_DAYS = 7L
         private val MASTER_SESSION_MILLIS = TimeUnit.MINUTES.toMillis(5)
+        private val PERMISSION_SETUP_MILLIS = TimeUnit.MINUTES.toMillis(10)
 
         const val MASTER_PIN = "4829"
         private val SUBSCRIPTION_KEYS = setOf("SC-PRO-2026", "INFULACERET-VIP")
